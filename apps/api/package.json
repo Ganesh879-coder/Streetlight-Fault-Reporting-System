@@ -9,7 +9,7 @@
     "start": "node dist/index.js",
     "migrate": "tsx src/database/migrate.ts",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
-    "test": "tsx --test test/app.test.ts test/auth.test.ts"
+    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts"
   },
   "dependencies": {
     "@streetlight-care/shared": "*",
@@ -19,6 +19,7 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.0.0",
+    "image-size": "^2.0.4",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "pg": "^8.13.1",

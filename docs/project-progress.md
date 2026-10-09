@@ -2,7 +2,7 @@
 
 ## Status Overview
 - **Project**: Streetlight Care — AI-Assisted Streetlight Fault Reporting and Monitoring System for Macche, Belagavi
-- **Current Milestone**: Phase 0 (Foundation & Monorepo Initialization)
+- **Current Milestone**: Phase 2 (Camera, GPS & Secure Image Evidence) — COMPLETED
 
 ---
 
@@ -35,11 +35,25 @@
   - [x] Automated 14-point test suite on isolated test database
   - [x] End-to-end browser session & role verification
 
-- [ ] **Phase 2: Camera, GPS & Evidence Capture Engine**
-  - [ ] Device rear-camera viewfinder & capture with fallback
-  - [ ] GPS coordinate reading with accuracy meter
-  - [ ] Geofence verification for Macche, Belagavi
-  - [ ] Secure image processing (magic numbers, SHA-256, private storage)
+- [x] **Phase 2: Camera, GPS & Evidence Capture Engine**
+  - [x] Migration 003: `evidence_uploads` table with UUID, owner, SHA-256, coordinates, study-area flags, TTL
+  - [x] Live WebRTC camera viewfinder with environment (rear) camera preference and front toggle
+  - [x] Audio disabled (`audio: false`), track lifecycle cleanup on close/unmount
+  - [x] Still canvas frame capture with high-quality JPEG compression
+  - [x] Photo preview, retake action, and explicit "Use This Photo" confirmation
+  - [x] Accessible file input fallback for unavailable cameras/unsupported environments
+  - [x] High-accuracy Geolocation API module with accuracy meter (±m) and timestamp
+  - [x] Imprecise GPS variance warnings (>40m) and clear error/retry handling
+  - [x] Haversine geofence calculation against Macche study area (15.8617° N, 74.4578° E)
+  - [x] Boundary warning without hard-blocking submissions outside study area
+  - [x] Secure backend staging API (`POST /api/v1/evidence`) with 10MB limit
+  - [x] Magic number file signature validation (JPEG, PNG, WebP) and dimension validation
+  - [x] Private filesystem storage (`storage/private/`) with server-generated random UUID names
+  - [x] Authoritative server-side SHA-256 digest computation from received bytes
+  - [x] Strict session owner binding; client-supplied ownership fields overridden
+  - [x] Authenticated evidence image streaming (`GET /api/v1/evidence/:id/image`) with 401/403 guards
+  - [x] 17 automated integration tests in `apps/api/test/evidence.test.ts` (34 total API tests passing)
+  - [x] Playwright end-to-end browser verification (`scripts/verify_phase2.mjs`) passing with screenshots
 
 - [ ] **Phase 3: Fault Reporting & Tracking Workflow**
   - [ ] Resident report submission form

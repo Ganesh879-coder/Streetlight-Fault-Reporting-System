@@ -106,6 +106,26 @@ Results of hybrid automated analysis.
 Immutable audit log of all report status changes.
 - Records `old_status`, `new_status`, admin `remarks`, and actor `changed_by`.
 
+### `evidence_uploads` (Phase 2)
+Staged photographic evidence and client GPS telemetry captured by residents prior to report submission.
+- `id`: UUID primary key (`gen_random_uuid()`)
+- `user_id`: Foreign key referencing `users(id)` ON DELETE CASCADE
+- `storage_path`: Server-generated private disk path in `storage/private/`
+- `mime_type`: Detected MIME type (`image/jpeg`, `image/png`, `image/webp`)
+- `file_size_bytes`: Received file size in bytes (strictly <= 10 MB)
+- `sha256_hash`: Authoritative SHA-256 hex digest of received binary bytes
+- `width_px` / `height_px`: Decoded image dimensions
+- `latitude` / `longitude`: Captured decimal GPS coordinates
+- `gps_accuracy_meters`: Device-reported GPS accuracy radius in metres
+- `client_captured_at`: Client-reported timestamp (marked as client evidence)
+- `server_received_at`: Authoritative server arrival timestamp
+- `is_outside_study_area`: Boolean flag if outside 15 km Macche study radius
+- `distance_from_center_km`: Distance from Macche study centre (15.8617° N, 74.4578° E)
+- `status`: `STAGED`, `ATTACHED`, `EXPIRED`, `DISCARDED`
+- `expires_at`: Staging time-to-live timestamp (defaults to 24 hours)
+- Indexes: `idx_evidence_user_id`, `idx_evidence_status`, `idx_evidence_sha256`, `idx_evidence_expires`
+
 ### `audit_logs`
 System-wide security and administration action trail.
 - Captures actions, IP addresses, user agents, and target entities.
+

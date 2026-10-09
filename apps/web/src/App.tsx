@@ -8,7 +8,8 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResidentDashboard } from './pages/ResidentDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
-import { Camera, FileText, Map, ShieldAlert } from 'lucide-react';
+import { CapturePage } from './pages/CapturePage';
+import { FileText, Map, ShieldAlert } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -75,16 +76,7 @@ const AppContent: React.FC = () => {
         return <AdminDashboard onNavigate={(tab) => setCurrentTab(tab)} />;
 
       case 'capture':
-        return (
-          <div className="placeholder-screen">
-            <Camera size={48} color="var(--accent-cyan)" style={{ marginBottom: 16 }} />
-            <h2>Live Camera & GPS Capture Viewfinder</h2>
-            <p style={{ color: 'var(--text-secondary)', marginTop: 8, maxWidth: 500, margin: '8px auto 20px' }}>
-              Phase 2 module: Live HTML5 rear camera device stream, real-time geolocation with GPS accuracy gauge, and geofence validation for Macche, Belagavi.
-            </p>
-            <button className="btn-secondary" onClick={() => setCurrentTab('home')}>← Back to Overview</button>
-          </div>
-        );
+        return <CapturePage onNavigate={(tab) => setCurrentTab(tab)} />;
 
       case 'reports':
         return (

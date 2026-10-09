@@ -47,3 +47,28 @@ All responses adhere to the standard envelope:
 - `GET /api/v1/admin/reports`: Filter and search reports across Macche, Belagavi. [Phase 4]
 - `PATCH /api/v1/admin/reports/:id/status`: Transition report status, add remarks, append to history. [Phase 4]
 - `POST /api/v1/admin/reports/:id/resolution`: Mark resolved with optional repair image proof. [Phase 4]
+
+### Evidence Capture & Staging (`/api/v1/evidence`) — Phase 2
+- `POST /api/v1/evidence`:
+  - **Auth**: Required (`RESIDENT` or `ADMIN`) + CSRF validation
+  - **Content-Type**: `multipart/form-data`
+  - **Fields**:
+    - `image` (binary file, max 10 MB, JPEG/PNG/WebP, validated via magic bytes)
+    - `latitude` (float, -90 to 90)
+    - `longitude` (float, -180 to 180)
+    - `gpsAccuracyMeters` (float, optional)
+    - `clientCapturedAt` (ISO 8601 string, optional)
+  - **Behavior**:
+    - Generates server-side UUID storage path in `storage/private/`
+    - Calculates SHA-256 cryptographic digest of received bytes
+    - Evaluates Macche study-area geofence (warns if outside, does not reject)
+    - Sets 24-hour staging expiry timestamp
+    - Restricts ownership strictly to authenticated user session
+  - **Response**: 201 Created with `EvidenceUpload` object.
+- `GET /api/v1/evidence/:id`:
+  - **Auth**: Required (Owner or `ADMIN`)
+  - **Response**: 200 OK with evidence metadata (UUID, digest, GPS, study area flag, dimensions). Returns 403 Forbidden for other residents.
+- `GET /api/v1/evidence/:id/image`:
+  - **Auth**: Required (Owner or `ADMIN`)
+  - **Response**: 200 OK with streamed binary image (`Content-Type: image/jpeg` etc.). Protected by session cookie/token; 401 for unauthenticated, 403 for unauthorized users. Never exposed as public static files.
+

@@ -10,25 +10,33 @@ The application operates on the strict principle that client data must be verifi
 
 ---
 
-## 2. Secure Image Processing Pipeline
+## 2. Secure Image Processing Pipeline (Phase 2)
 ```
-[Client Upload Request]
+[Client Upload Request: POST /api/v1/evidence]
        │
        ▼
-[Rate Limiting & Content-Length Check] (Max 10MB)
+[Multer 10MB Limit & Memory Buffer Intake]
+       │
+       ├─► Buffer Byte Size Check (20 bytes <= length <= 10 MB)
+       ├─► Binary Magic-Number Inspection:
+       │     • JPEG: 0xFF 0xD8 0xFF
+       │     • PNG:  0x89 0x50 0x4E 0x47 0x0D 0x0A 0x1A 0x0A
+       │     • WebP: 'RIFF' (0x52 0x49 0x46 0x46) + 'WEBP' (0x57 0x45 0x42 0x50)
+       ├─► Dimension & Decompression Bomb Protection:
+       │     • Width & Height >= 1 px
+       │     • Max dimension <= 12,000 px
+       ├─► Compute Authoritative SHA-256 Digest of received bytes
+       ▼
+[Write to storage/private/<random-uuid>.<ext>]
        │
        ▼
-[Memory/Temp Stream Intake]
-       │
-       ├─► Binary Magic-Number Check: Ensure bytes match JPEG, PNG, or WebP signatures
-       ├─► Compute SHA-256 Checksum: Store in DB for deduplication & integrity
-       ├─► Strip / Extract EXIF: Parse capture timestamp and metadata safely
-       ▼
-[Write to storage/private/<uuid>.<ext>]
-       │
-       ▼
-[File Access Control]: Private directory. Direct URL access is blocked.
-Access requires valid authenticated session through GET /api/v1/reports/:id/images/:imageId.
+[Strict Authorization Barrier]:
+       • GET /api/v1/evidence/:id
+       • GET /api/v1/evidence/:id/image
+       Accessible ONLY by the authentic evidence owner or verified ADMIN.
+       Other authenticated residents receive 403 Forbidden.
+       Unauthenticated visitors receive 401 Unauthorized.
+       Public static file mounting is strictly disabled.
 ```
 
 ---

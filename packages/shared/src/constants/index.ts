@@ -115,3 +115,36 @@ export const REPORT_STATUS_LABELS: Record<
     description: 'Please provide a clearer photo or more precise location details.',
   },
 };
+
+/**
+ * Calculates great-circle distance in kilometers using the Haversine formula
+ */
+export function calculateDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Earth's mean radius in km
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return parseFloat((R * c).toFixed(2));
+}
+
+/**
+ * Evaluates whether coordinates fall within the Macche study area geofence
+ */
+export function isWithinMaccheStudyArea(latitude: number, longitude: number): { isInside: boolean; distanceKm: number } {
+  const distanceKm = calculateDistanceKm(
+    COMMUNITY_INFO.DEFAULT_LATITUDE,
+    COMMUNITY_INFO.DEFAULT_LONGITUDE,
+    latitude,
+    longitude
+  );
+  return {
+    isInside: distanceKm <= COMMUNITY_INFO.GEOFENCE_RADIUS_KM,
+    distanceKm,
+  };
+}
