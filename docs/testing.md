@@ -41,22 +41,41 @@
      15. Administrator can access any evidence image for verification.
      16. Missing image payload rejected with clear error.
      17. Existing health endpoint remains healthy with database active.
-5. **End-to-End (E2E) Browser Verification**:
-   - `scripts/verify_phase2.mjs` (Playwright automated suite):
-     - Unauthenticated access to `/capture` blocked by security gate.
-     - Resident sign-in and navigation to capture interface.
-     - Live viewfinder display with target reticle, HUD status, and camera switch controls.
-     - High-accuracy GPS telemetry acquisition, display, and accuracy gauge (±4.2m).
-     - Captured photo preview with file size, retake button, and "Use This Photo" confirmation.
-     - Staged upload confirmation (`POST /api/v1/evidence`), returning Evidence UUID and SHA-256 digest.
-     - Authenticated image streaming verification via `GET /api/v1/evidence/:id/image`.
-     - Cross-resident 403 Forbidden and unauthenticated 401 isolation verified.
+5. **Fault Reporting & Resident Tracking Integration Tests (Phase 3)**:
+   - `apps/api/test/reports.test.ts`: Tested against isolated test database (`streetlight_care_test`):
+     1. Unauthenticated report creation is rejected with 401.
+     2. An authenticated resident can create a report with valid staged evidence (201).
+     3. A unique report code is generated adhering to `SLC-YYYY-XXXXXX` convention.
+     4. Initial status is strictly `SUBMITTED` (no fake AI review claims).
+     5. Report and initial `status_history` entry are committed atomically together.
+     6. The same evidence cannot be attached to multiple reports (409 Conflict).
+     7. Expired evidence is rejected with 400 Bad Request.
+     8. Another resident cannot attach evidence belonging to a different user (403 Forbidden).
+     9. Client-supplied owner fields cannot override authenticated session user.
+     10. Invalid category and description are rejected by Zod validation.
+     11. Missing or non-existent evidence IDs are rejected with 404.
+     12. Transaction rollback leaves no partial report when failure occurs.
+     13. Concurrent submissions generate unique report codes without collision.
+     14. Residents can list their own reports via `GET /api/v1/reports/my`.
+     15. Residents cannot retrieve another resident's report (403 Forbidden).
+     16. Residents cannot list all reports (blocked from admin routes: 403 Forbidden).
+     17. Residents cannot update report statuses (403 Forbidden).
+     18. Authorized administrators can list reports via `GET /api/v1/admin/reports`.
+     19. Authorized administrators can update report status with permitted transitions.
+     20. Invalid status transitions are rejected with 400 Bad Request.
+     21. Every successful status change produces an immutable record in `status_history`.
+     22. Existing evidence retrieval permissions still work for attached reports.
+     23. Existing health and auth endpoints remain unaffected.
+6. **End-to-End (E2E) Browser Verification Suites**:
+   - `scripts/verify_phase2.mjs`: Phase 2 capture, GPS telemetry, and evidence staging.
+   - `scripts/verify_phase3.mjs`: Complete Phase 3 resident reporting, receipt generation, My Reports tracking, report detail timeline, and admin status updates.
 
 ---
 
 ## 2. Test Execution Commands
 - Run all workspace tests: `npm test`
-- Run API unit & integration tests: `npm run test -w apps/api`
-- Run Shared package tests: `npm run test -w packages/shared`
-- Run Phase 2 E2E Browser verification: `node scripts/verify_phase2.mjs`
+- Run API unit & integration tests: `npm run test -w apps/api` (57 tests passing)
+- Run Shared package tests: `npm run test -w packages/shared` (3 tests passing)
+- Run Phase 3 E2E Browser verification: `node scripts/verify_phase3.mjs`
+
 

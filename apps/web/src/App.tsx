@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { UserRole } from '@streetlight-care/shared';
+import { UserRole, EvidenceUpload } from '@streetlight-care/shared';
 import { Header } from './components/Header';
 import { Navigation } from './components/Navigation';
 import { HomePage } from './pages/HomePage';
@@ -9,11 +9,16 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ResidentDashboard } from './pages/ResidentDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { CapturePage } from './pages/CapturePage';
-import { FileText, Map, ShieldAlert } from 'lucide-react';
+import { NewReportPage } from './pages/NewReportPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { ReportDetailPage } from './pages/ReportDetailPage';
+import { Map, ShieldAlert } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>('home');
+  const [stagedEvidence, setStagedEvidence] = useState<EvidenceUpload | null>(null);
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
 
   // Handle post-login redirection
   useEffect(() => {
@@ -22,11 +27,20 @@ const AppContent: React.FC = () => {
         setCurrentTab(user.role === UserRole.ADMIN ? 'admin' : 'resident');
       }
     } else if (!isAuthenticated && !isLoading) {
-      if (currentTab === 'admin' || currentTab === 'resident') {
+      if (currentTab === 'admin' || currentTab === 'resident' || currentTab === 'new-report' || currentTab === 'reports' || currentTab === 'report-detail') {
         setCurrentTab('login');
       }
     }
   }, [isAuthenticated, user, currentTab, isLoading]);
+
+  const handleNavigate = (tab: string, param?: any) => {
+    if (tab === 'new-report' && param) {
+      setStagedEvidence(param);
+    } else if (tab === 'report-detail' && param) {
+      setSelectedReportId(param);
+    }
+    setCurrentTab(tab);
+  };
 
   if (isLoading) {
     return (
@@ -40,23 +54,23 @@ const AppContent: React.FC = () => {
   const renderContent = () => {
     switch (currentTab) {
       case 'home':
-        return <HomePage onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <HomePage onNavigate={handleNavigate} />;
 
       case 'login':
-        return <LoginPage onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <LoginPage onNavigate={handleNavigate} />;
 
       case 'register':
-        return <RegisterPage onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <RegisterPage onNavigate={handleNavigate} />;
 
       case 'resident':
         if (!isAuthenticated) {
-          return <LoginPage onNavigate={(tab) => setCurrentTab(tab)} />;
+          return <LoginPage onNavigate={handleNavigate} />;
         }
-        return <ResidentDashboard onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <ResidentDashboard onNavigate={handleNavigate} />;
 
       case 'admin':
         if (!isAuthenticated) {
-          return <LoginPage onNavigate={(tab) => setCurrentTab(tab)} />;
+          return <LoginPage onNavigate={handleNavigate} />;
         }
         if (user?.role !== UserRole.ADMIN) {
           return (
@@ -67,27 +81,46 @@ const AppContent: React.FC = () => {
                 Your current account possesses <strong>{user?.role}</strong> privileges. Only verified
                 municipal administrators may view this console.
               </p>
-              <button className="btn-secondary" onClick={() => setCurrentTab('home')}>
+              <button className="btn-secondary" onClick={() => handleNavigate('home')}>
                 Return to Overview
               </button>
             </div>
           );
         }
-        return <AdminDashboard onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <AdminDashboard onNavigate={handleNavigate} />;
 
       case 'capture':
-        return <CapturePage onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <CapturePage onNavigate={handleNavigate} />;
+
+      case 'new-report':
+        if (!isAuthenticated) {
+          return <LoginPage onNavigate={handleNavigate} />;
+        }
+        return (
+          <NewReportPage
+            stagedEvidence={stagedEvidence}
+            onNavigate={handleNavigate}
+          />
+        );
 
       case 'reports':
+        if (!isAuthenticated) {
+          return <LoginPage onNavigate={handleNavigate} />;
+        }
+        return <ReportsPage onNavigate={handleNavigate} />;
+
+      case 'report-detail':
+        if (!isAuthenticated) {
+          return <LoginPage onNavigate={handleNavigate} />;
+        }
+        if (!selectedReportId) {
+          return <ReportsPage onNavigate={handleNavigate} />;
+        }
         return (
-          <div className="placeholder-screen">
-            <FileText size={48} color="var(--accent-cyan)" style={{ marginBottom: 16 }} />
-            <h2>Community Fault Reports Directory</h2>
-            <p style={{ color: 'var(--text-secondary)', marginTop: 8, maxWidth: 500, margin: '8px auto 20px' }}>
-              Phase 3 module: Citizen submitted reports, status timelines, AI detection previews, and understandable authenticity indicators.
-            </p>
-            <button className="btn-secondary" onClick={() => setCurrentTab('home')}>← Back to Overview</button>
-          </div>
+          <ReportDetailPage
+            reportId={selectedReportId}
+            onNavigate={handleNavigate}
+          />
         );
 
       case 'map':
@@ -98,20 +131,20 @@ const AppContent: React.FC = () => {
             <p style={{ color: 'var(--text-secondary)', marginTop: 8, maxWidth: 500, margin: '8px auto 20px' }}>
               Phase 4 module: Interactive Leaflet geospatial map displaying real-time cluster pins, fault severity heatmaps, and field technician dispatch routes.
             </p>
-            <button className="btn-secondary" onClick={() => setCurrentTab('home')}>← Back to Overview</button>
+            <button className="btn-secondary" onClick={() => handleNavigate('home')}>← Back to Overview</button>
           </div>
         );
 
       default:
-        return <HomePage onNavigate={(tab) => setCurrentTab(tab)} />;
+        return <HomePage onNavigate={handleNavigate} />;
     }
   };
 
   return (
     <div className="app-container">
-      <Header onNavigate={(tab) => setCurrentTab(tab)} />
+      <Header onNavigate={handleNavigate} />
       <main className="main-content">{renderContent()}</main>
-      <Navigation currentTab={currentTab} onTabChange={(tab) => setCurrentTab(tab)} />
+      <Navigation currentTab={currentTab} onTabChange={handleNavigate} />
     </div>
   );
 };

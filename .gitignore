@@ -37,3 +37,4 @@ storage/private/*
 *.sw?
 .DS_Store
 Thumbs.db
+test_street_evidence.png

@@ -72,3 +72,50 @@ All responses adhere to the standard envelope:
   - **Auth**: Required (Owner or `ADMIN`)
   - **Response**: 200 OK with streamed binary image (`Content-Type: image/jpeg` etc.). Protected by session cookie/token; 401 for unauthenticated, 403 for unauthorized users. Never exposed as public static files.
 
+### Fault Reporting & Resident Tracking (`/api/v1/reports`) — Phase 3
+- `POST /api/v1/reports`:
+  - **Auth**: Required (`RESIDENT` or `ADMIN`)
+  - **Request Body (JSON)**:
+    - `evidenceId` (UUID string, required): Staged evidence reference
+    - `category` (Enum, required): `OUTAGE`, `FLICKERING`, `BROKEN_FIXTURE`, `DAY_BURNING`, `EXPOSED_WIRING`, `POLE_DAMAGE`, `OTHER`
+    - `description` (String, min 5, max 1000, required)
+    - `addressText` (String, optional, max 255)
+    - `poleNumber` (String, optional, max 50)
+  - **Transaction Workflow**:
+    1. Locks staged evidence record (`SELECT ... FOR UPDATE`).
+    2. Validates ownership, active state (`status = 'STAGED'`), and non-expiry (`expires_at > NOW()`).
+    3. Atomically generates human-readable sequential report code (`SLC-YYYY-XXXXXX`) via PostgreSQL sequence `report_code_seq`.
+    4. Copies telemetry into `images` ledger.
+    5. Updates evidence status to `'ATTACHED'`.
+    6. Inserts report with initial status `SUBMITTED`.
+    7. Atomically creates initial immutable entry in `status_history`.
+  - **Response**: 201 Created with safe `Report` details and unique `reportCode`.
+  - **Error Codes**: 400 Bad Request (expired/invalid evidence), 403 Forbidden (cross-user evidence tampering), 409 Conflict (evidence already attached).
+
+- `GET /api/v1/reports/my`:
+  - **Auth**: Required (`RESIDENT` or `ADMIN`)
+  - **Query Parameters**: `page` (default 1), `limit` (default 20, max 100), `status` (optional filter)
+  - **Response**: 200 OK with paginated array of reports owned by the authenticated user and pagination metadata.
+
+- `GET /api/v1/reports/:id`:
+  - **Auth**: Required (Author Resident or `ADMIN`)
+  - **Response**: 200 OK with complete report details including authenticated evidence image stream URL, GPS coordinates, accuracy, and full chronological `statusHistory` array. Returns 403 Forbidden if accessed by an unauthorized resident.
+
+### Administrative Report Management (`/api/v1/admin`) — Phase 3 Minimal APIs
+- `GET /api/v1/admin/reports`:
+  - **Auth**: Required (`ADMIN` role only)
+  - **Query Parameters**: `page`, `limit`, `status`, `category`
+  - **Response**: 200 OK with paginated list of all community reports across Macche with resident names and telemetry.
+- `PATCH /api/v1/admin/reports/:id/status`:
+  - **Auth**: Required (`ADMIN` role only)
+  - **Request Body (JSON)**:
+    - `newStatus` (ReportStatus enum, required): Valid target status per lifecycle rules.
+    - `remarks` (String, min 3, max 1000, required): Administrative inspection or dispatch note.
+  - **Behavior**:
+    - Validates state transition against `ALLOWED_STATUS_TRANSITIONS`.
+    - Updates `reports.status` and `reports.resolved_at` (if transitioning to `RESOLVED`).
+    - Appends an immutable record into `status_history` recording actor ID, name, old status, new status, and remarks.
+    - Emits structured record in `audit_logs`.
+  - **Response**: 200 OK with updated report object.
+
+

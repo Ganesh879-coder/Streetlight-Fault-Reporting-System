@@ -45,9 +45,13 @@ export interface Report {
   gpsAccuracyMeters?: number;
   addressText?: string;
   wardVillage: string;
+  evidenceId?: string;
+  imageUrl?: string;
+  sha256Hash?: string;
   resolvedAt?: string;
   createdAt: string;
   updatedAt: string;
+  statusHistory?: StatusHistoryEntry[];
 }
 
 export interface StatusHistoryEntry {
@@ -64,8 +68,9 @@ export interface StatusHistoryEntry {
 export const CreateReportSchema = z.object({
   category: FaultCategorySchema,
   description: z.string().min(5, 'Please provide at least 5 characters describing the fault').max(1000),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
+  evidenceId: z.string().uuid('A valid staged evidence ID is required').optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
   gpsAccuracyMeters: z.number().positive().optional(),
   addressText: z.string().max(255).optional(),
 });

@@ -97,3 +97,22 @@ A report progresses through a rigorous administrative and automated lifecycle:
 ```
 
 Every transition generates an immutable record in `status_history`.
+
+---
+
+## 4. Phase 3 Transactional Evidence Linking Architecture
+
+In Phase 3, the bridge connecting staged client evidence to verified civic reports is implemented with the following invariants:
+1. **Row-Level Transaction Locking**:
+   - `SELECT ... FOR UPDATE` locks the evidence record in `evidence_uploads`.
+   - Checks that `status = 'STAGED'`, `user_id` matches the authenticated session, and `expires_at > NOW()`.
+2. **Atomic Report Code Generation**:
+   - Uses PostgreSQL sequence `report_code_seq` via `SELECT nextval('report_code_seq')` to format formatted codes `SLC-YYYY-XXXXXX`.
+   - Guarantees zero sequence collision under concurrent multi-user submissions.
+3. **Database Invariants**:
+   - Unique partial index `idx_reports_evidence_id_unique` guarantees single-use evidence attachment.
+   - Status updates in `status_history` are committed within the same database transaction as the report record.
+4. **Ownership Barriers**:
+   - Residents are strictly isolated: `GET /api/v1/reports/:id` returns 403 Forbidden if a resident attempts to access another resident's report.
+   - Administrators possess authorized role privilege to inspect all reports across Macche and execute permitted status transitions.
+

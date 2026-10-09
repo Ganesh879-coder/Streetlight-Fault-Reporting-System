@@ -148,3 +148,64 @@ export function isWithinMaccheStudyArea(latitude: number, longitude: number): { 
     distanceKm,
   };
 }
+
+/**
+ * Valid allowed status transition state machine (Phase 3)
+ * SUBMITTED -> AI_REVIEW -> PENDING_VERIFICATION -> VERIFIED -> IN_PROGRESS -> RESOLVED
+ */
+export const ALLOWED_STATUS_TRANSITIONS: Record<ReportStatus, ReportStatus[]> = {
+  [ReportStatus.SUBMITTED]: [
+    ReportStatus.AI_REVIEW,
+    ReportStatus.PENDING_VERIFICATION,
+    ReportStatus.DUPLICATE,
+    ReportStatus.REJECTED,
+    ReportStatus.NEEDS_MORE_INFORMATION,
+  ],
+  [ReportStatus.AI_REVIEW]: [
+    ReportStatus.PENDING_VERIFICATION,
+    ReportStatus.DUPLICATE,
+    ReportStatus.REJECTED,
+    ReportStatus.NEEDS_MORE_INFORMATION,
+  ],
+  [ReportStatus.PENDING_VERIFICATION]: [
+    ReportStatus.VERIFIED,
+    ReportStatus.REJECTED,
+    ReportStatus.DUPLICATE,
+    ReportStatus.NEEDS_MORE_INFORMATION,
+  ],
+  [ReportStatus.VERIFIED]: [
+    ReportStatus.IN_PROGRESS,
+    ReportStatus.RESOLVED,
+    ReportStatus.DUPLICATE,
+    ReportStatus.REJECTED,
+    ReportStatus.NEEDS_MORE_INFORMATION,
+  ],
+  [ReportStatus.IN_PROGRESS]: [
+    ReportStatus.RESOLVED,
+    ReportStatus.NEEDS_MORE_INFORMATION,
+    ReportStatus.REJECTED,
+  ],
+  [ReportStatus.RESOLVED]: [
+    ReportStatus.IN_PROGRESS,
+    ReportStatus.PENDING_VERIFICATION,
+  ],
+  [ReportStatus.DUPLICATE]: [
+    ReportStatus.PENDING_VERIFICATION,
+  ],
+  [ReportStatus.REJECTED]: [
+    ReportStatus.PENDING_VERIFICATION,
+  ],
+  [ReportStatus.NEEDS_MORE_INFORMATION]: [
+    ReportStatus.SUBMITTED,
+    ReportStatus.PENDING_VERIFICATION,
+    ReportStatus.VERIFIED,
+    ReportStatus.REJECTED,
+  ],
+};
+
+export function isAllowedStatusTransition(current: ReportStatus, next: ReportStatus): boolean {
+  if (current === next) return true;
+  const allowed = ALLOWED_STATUS_TRANSITIONS[current] || [];
+  return allowed.includes(next);
+}
+

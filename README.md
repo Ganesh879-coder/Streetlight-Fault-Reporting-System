@@ -68,12 +68,22 @@ npm run dev:web    # Starts Vite React App at http://localhost:5173
 
 ### 5. Running Tests
 ```bash
-# Run unit and integration tests (34 tests across auth & evidence):
+# Run unit and integration tests (57 tests across auth, evidence & reporting):
 npm test
 
-# Run end-to-end browser verification (Playwright):
-node scripts/verify_phase2.mjs
+# Run Phase 3 end-to-end browser verification (Playwright):
+node scripts/verify_phase3.mjs
 ```
+
+---
+
+## 📋 Phase 3: Fault Reporting & Resident Tracking
+- **Fault Categories**: Comprehensive defect options (`OUTAGE`, `FLICKERING`, `BROKEN_FIXTURE`, `DAY_BURNING`, `EXPOSED_WIRING`, `POLE_DAMAGE`, `OTHER`).
+- **Transactional Evidence Attachment**: Atomically links pre-staged camera & GPS evidence to PostgreSQL report records with row locking (`FOR UPDATE`) and single-use constraints.
+- **Unique Report Codes**: Collision-free, human-readable codes (`SLC-2026-XXXXXX`) generated via PostgreSQL sequence `report_code_seq`.
+- **Resident Tracking Directory**: Mobile-first "My Reports" view with status pills, relative timestamps, and active/resolved filter tabs.
+- **Immutable Status Timeline**: Chronological tracking showing submission, administrative verification, and repair notes with actor attribution.
+- **Administrative Triage Queue**: Role-protected endpoint (`GET /api/v1/admin/reports`) and status transition API (`PATCH /api/v1/admin/reports/:id/status`) enforcing strict state machine transitions with mandatory remarks.
 
 ---
 
@@ -88,14 +98,16 @@ node scripts/verify_phase2.mjs
 
 ## 🛡️ Security Highlights
 - Strict file validation via binary magic numbers (JPEG/PNG/WebP) and dimension bounds.
-- Uploads are hashed with SHA-256 and stored with random UUID filenames.
+- Uploads are hashed with SHA-256 and stored with random UUID filenames in private disk storage.
 - Files reside strictly in private storage and are served only through authenticated routes.
-- Cross-resident evidence isolation: 403 Forbidden enforced for unauthorized residents.
+- Cross-resident evidence and report isolation: 403 Forbidden strictly enforced for unauthorized residents.
 - Zero-trust architecture for client-provided metadata, MIME types, and roles.
+- State machine rules prevent arbitrary or illegal status jumps.
 
 ---
 
 ## 👥 Roles
-- **Resident**: PWA access, device camera capture, GPS accuracy tracking, fault reporting, status timeline.
-- **Administrator**: Secure login, statistical metrics, map view of Macche streetlights, AI verification telemetry, status history tracking, and repair evidence management.
+- **Resident**: PWA access, device camera capture, GPS accuracy tracking, fault reporting, unique report code receipts, personal report directory, and live status timeline.
+- **Administrator**: Secure login, report triage queue, state transition controls with mandatory inspection remarks, and audit trail generation.
+
 

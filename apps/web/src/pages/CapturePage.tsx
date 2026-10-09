@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 interface CapturePageProps {
-  onNavigate: (tab: string) => void;
+  onNavigate: (tab: string, param?: any) => void;
 }
 
 export const CapturePage: React.FC<CapturePageProps> = ({ onNavigate }) => {
@@ -309,19 +309,26 @@ export const CapturePage: React.FC<CapturePageProps> = ({ onNavigate }) => {
         {/* Action buttons */}
         <div className="receipt-actions">
           <button
-            id="btn-capture-another"
+            id="btn-continue-to-report"
             className="btn-primary"
+            onClick={() => onNavigate('new-report', stagedEvidence)}
+          >
+            <span>Continue to Submit Report →</span>
+          </button>
+          <button
+            id="btn-capture-another"
+            className="btn-secondary"
             onClick={handleCaptureNew}
           >
             <Camera size={16} />
-            <span>Capture Another Photo</span>
+            <span>Retake / New Photo</span>
           </button>
           <button
             className="btn-secondary"
             onClick={() => onNavigate('resident')}
           >
             <ArrowLeft size={16} />
-            <span>Return to Dashboard</span>
+            <span>Dashboard</span>
           </button>
         </div>
       </div>

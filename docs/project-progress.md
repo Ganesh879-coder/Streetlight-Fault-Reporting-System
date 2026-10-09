@@ -2,7 +2,7 @@
 
 ## Status Overview
 - **Project**: Streetlight Care — AI-Assisted Streetlight Fault Reporting and Monitoring System for Macche, Belagavi
-- **Current Milestone**: Phase 2 (Camera, GPS & Secure Image Evidence) — COMPLETED
+- **Current Milestone**: Phase 3 (Fault Reporting & Resident Tracking) — COMPLETED
 
 ---
 
@@ -55,11 +55,18 @@
   - [x] 17 automated integration tests in `apps/api/test/evidence.test.ts` (34 total API tests passing)
   - [x] Playwright end-to-end browser verification (`scripts/verify_phase2.mjs`) passing with screenshots
 
-- [ ] **Phase 3: Fault Reporting & Tracking Workflow**
-  - [ ] Resident report submission form
-  - [ ] Report lifecycle state machine
-  - [ ] Resident report history & detail views with status badges
-  - [ ] Report timeline & status tracking
+- [x] **Phase 3: Fault Reporting & Tracking Workflow**
+  - [x] Migration 004: `report_code_seq` sequence, `reports.evidence_id`, bidirectional FKs, unique partial index `idx_reports_evidence_id_unique`
+  - [x] Transactional report creation (`POST /api/v1/reports`) with row locking (`SELECT ... FOR UPDATE`), staged evidence validation, atomic report code generation (`SLC-YYYY-XXXXXX`), and atomic `status_history` logging
+  - [x] Resident report APIs: `GET /api/v1/reports/my` (paginated list) and `GET /api/v1/reports/:id` (full detail with status history timeline and 403 authorization guard)
+  - [x] Minimal administrative report queue (`GET /api/v1/admin/reports`) and status transition API (`PATCH /api/v1/admin/reports/:id/status`) enforcing state machine transitions, remarks validation, and audit logging
+  - [x] Frontend `NewReportPage`: category selector, description, landmark, staged evidence summary, submission receipt with report code
+  - [x] Frontend `ReportsPage`: resident report list with active/resolved filter tabs, relative timestamps, and status pills
+  - [x] Frontend `ReportDetailPage`: report details, streamed evidence image, coordinates with OpenStreetMap link, SHA-256 digest, and status timeline
+  - [x] Frontend `AdminDashboard`: live report queue table and interactive status transition modal with allowed target status dropdown and required remarks
+  - [x] Frontend `CapturePage`: seamless transition from staged receipt to report submission
+  - [x] 23 integration tests in `apps/api/test/reports.test.ts` (57 total API tests passing)
+  - [x] Playwright E2E browser verification script (`scripts/verify_phase3.mjs`) passing with 6 screenshot artifacts
 
 - [ ] **Phase 4: Admin Management Dashboard & Interactive Map**
   - [ ] Admin metrics & analytics dashboard

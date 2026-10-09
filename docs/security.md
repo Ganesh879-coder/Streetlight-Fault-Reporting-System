@@ -61,3 +61,22 @@ The application operates on the strict principle that client data must be verifi
 6. **Environment Isolation**:
    - All credentials (`JWT_SECRET`, database passwords, AI API keys, admin seed passwords) are injected via process environment variables.
    - Never committed to source control.
+
+---
+
+## 4. Report Submission & Ownership Security (Phase 3)
+1. **Session-Derived Identity**:
+   - In `POST /api/v1/reports`, author identity (`user_id`) is strictly extracted from the authenticated session context. Client payloads attempting to supply foreign user IDs are rejected or ignored.
+2. **Atomic Single-Use Evidence Invariant**:
+   - Staged evidence records are locked using `SELECT ... FOR UPDATE` within a PostgreSQL transaction.
+   - A unique partial index (`idx_reports_evidence_id_unique`) guarantees at the database engine level that an evidence upload can never be simultaneously or sequentially linked to multiple reports.
+   - Cross-resident evidence hijacking is blocked (403 Forbidden).
+3. **Data Access Isolation**:
+   - `GET /api/v1/reports/my` filters strictly by authenticated `user_id`.
+   - `GET /api/v1/reports/:id` verifies report ownership: an authenticated resident attempting to view another resident's report receives 403 Forbidden.
+   - Only users with verified `ADMIN` role can access the full community report queue (`GET /api/v1/admin/reports`).
+4. **Immutable State Transition Audit**:
+   - Citizens cannot modify report status post-submission.
+   - Status updates require `ADMIN` role authentication (`PATCH /api/v1/admin/reports/:id/status`).
+   - Every status update enforces state machine rules (`ALLOWED_STATUS_TRANSITIONS`), requires non-empty remarks, and commits an immutable entry in `status_history` and `audit_logs`.
+

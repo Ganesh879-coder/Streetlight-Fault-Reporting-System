@@ -102,14 +102,23 @@ Results of hybrid automated analysis.
 - `duplicate_risk`: Low / Medium / High
 - `authenticity_risk`: Risk score between 0.00 and 1.00 with explanatory signals.
 
-### `status_history`
-Immutable audit log of all report status changes.
-- Records `old_status`, `new_status`, admin `remarks`, and actor `changed_by`.
+### `reports` (Phase 3 Workflow)
+Core fault report logged by citizens in Macche, Belagavi.
+- `report_code`: Friendly human-readable identifier (e.g. `SLC-2026-000001`), generated atomically via PostgreSQL sequence `report_code_seq`.
+- `evidence_id`: UUID foreign key referencing `evidence_uploads(id)`.
+- `category`: `OUTAGE`, `FLICKERING`, `BROKEN_FIXTURE`, `DAY_BURNING`, `EXPOSED_WIRING`, `POLE_DAMAGE`, `OTHER`.
+- `status`: `SUBMITTED`, `AI_REVIEW`, `PENDING_VERIFICATION`, `VERIFIED`, `IN_PROGRESS`, `RESOLVED`, `DUPLICATE`, `REJECTED`, `NEEDS_MORE_INFORMATION`.
+- `latitude`, `longitude`: Decimal coordinates inherited directly from verified staged evidence.
+- `gps_accuracy_meters`: Decoded GPS accuracy radius from staged evidence.
+- `address_text`: Optional resident-provided landmark or street address.
+- `ward_village`: Default `'Macche, Belagavi'`.
+- `resolved_at`: Timestamp populated automatically when transition to `RESOLVED` occurs.
 
-### `evidence_uploads` (Phase 2)
+### `evidence_uploads` (Phase 2 & Phase 3)
 Staged photographic evidence and client GPS telemetry captured by residents prior to report submission.
 - `id`: UUID primary key (`gen_random_uuid()`)
 - `user_id`: Foreign key referencing `users(id)` ON DELETE CASCADE
+- `report_id`: UUID foreign key referencing `reports(id)` populated when attached in transaction
 - `storage_path`: Server-generated private disk path in `storage/private/`
 - `mime_type`: Detected MIME type (`image/jpeg`, `image/png`, `image/webp`)
 - `file_size_bytes`: Received file size in bytes (strictly <= 10 MB)
@@ -122,10 +131,19 @@ Staged photographic evidence and client GPS telemetry captured by residents prio
 - `is_outside_study_area`: Boolean flag if outside 15 km Macche study radius
 - `distance_from_center_km`: Distance from Macche study centre (15.8617° N, 74.4578° E)
 - `status`: `STAGED`, `ATTACHED`, `EXPIRED`, `DISCARDED`
-- `expires_at`: Staging time-to-live timestamp (defaults to 24 hours)
-- Indexes: `idx_evidence_user_id`, `idx_evidence_status`, `idx_evidence_sha256`, `idx_evidence_expires`
+- `expires_at`: Staging time-to-live timestamp (defaults to 24 hours, exempt from deletion when `ATTACHED`)
+- Constraints:
+  - `idx_reports_evidence_id_unique`: Unique partial index preventing the same staged evidence from ever being attached to two reports.
+  - Foreign key bidirectional integrity between `reports(evidence_id)` and `evidence_uploads(report_id)`.
+
+### `status_history`
+Immutable audit log of all report status changes.
+- Records `old_status`, `new_status`, admin `remarks`, actor `changed_by`, and actor name snapshot.
+- Transition state machine strictly enforced at API barrier:
+  `SUBMITTED → AI_REVIEW → PENDING_VERIFICATION → VERIFIED → IN_PROGRESS → RESOLVED`, plus exceptional branches (`NEEDS_MORE_INFORMATION`, `DUPLICATE`, `REJECTED`).
 
 ### `audit_logs`
 System-wide security and administration action trail.
-- Captures actions, IP addresses, user agents, and target entities.
+- Captures actions, IP addresses, user agents, target entities, and state transition details.
+
 
