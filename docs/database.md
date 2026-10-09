@@ -70,9 +70,19 @@ The database is built on PostgreSQL using UUID primary keys (`gen_random_uuid()`
 ### `users`
 Represents residents and administrators.
 - `role`: Enum `RESIDENT` | `ADMIN`
-- Passwords hashed with bcrypt (salt rounds >= 10).
+- Passwords hashed with bcrypt (salt rounds = 10).
+- Normalized unique email address.
 
-### `reports`
+### `sessions`
+Server-side session registry supporting revocation, multi-device tracking, and expiry enforcement.
+- `id`: UUID primary key
+- `user_id`: Foreign key referencing `users(id)` ON DELETE CASCADE
+- `token_hash`: SHA-256 hash of random session secret
+- `user_agent`: Client device metadata
+- `ip_address`: Request origin IP address
+- `is_revoked`: Boolean flag updated to true on logout or security invalidation
+- `expires_at`: Timestamp for session expiration (default 7 days)
+- Indexed on `(user_id)`, `(token_hash)`, `(is_revoked)`, and `(expires_at)`
 Core fault report logged by citizens in Macche, Belagavi.
 - `report_code`: Friendly human-readable identifier (e.g. `SLC-MAC-0104`).
 - `category`: `OUTAGE`, `FLICKERING`, `BROKEN_FIXTURE`, `DAY_BURNING`, `EXPOSED_WIRING`, `POLE_DAMAGE`, `OTHER`.

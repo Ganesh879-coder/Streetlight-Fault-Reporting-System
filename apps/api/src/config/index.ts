@@ -7,8 +7,12 @@ const __dirname = path.dirname(__filename);
 
 // Calculate project root (c:/streetlight-fault-system)
 const workspaceRoot = path.resolve(__dirname, '../../../..');
-dotenv.config({ path: path.join(workspaceRoot, '.env'), override: true });
-dotenv.config({ override: true }); // fallback to local
+const explicitDbUrl = process.env.DATABASE_URL;
+dotenv.config({ path: path.join(workspaceRoot, '.env') });
+dotenv.config(); // fallback to local
+if (explicitDbUrl) {
+  process.env.DATABASE_URL = explicitDbUrl;
+}
 
 export const config = {
   env: process.env.NODE_ENV || 'development',

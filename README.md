@@ -45,9 +45,15 @@ cd streetlight-fault-system
 npm install
 ```
 
-### 3. Environment Setup
+### 3. Environment Setup & Database Initialization
 ```bash
 cp .env.example .env
+
+# Apply database migrations to PostgreSQL
+npm run db:migrate
+
+# Provision development administrator (requires ADMIN_EMAIL and ADMIN_PASSWORD in .env)
+npm run seed:admin
 ```
 
 ### 4. Running the Development Servers

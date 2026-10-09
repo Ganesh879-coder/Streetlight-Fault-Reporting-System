@@ -20,11 +20,20 @@
   - [x] React + Vite + TypeScript PWA foundation with civic design system
   - [x] Verification of frontend and backend local execution
 
-- [ ] **Phase 1: Authentication & User Management**
-  - [ ] JWT authentication with bcrypt password hashing
-  - [ ] Resident registration & login
-  - [ ] Admin secure credentials & RBAC authorization
-  - [ ] Client auth state & protected routes
+- [x] **Phase 1: Authentication & User Management**
+  - [x] PostgreSQL 16 database verification & connection resolution
+  - [x] Migration 002: Server-side session & token revocation schema
+  - [x] JWT authentication with bcrypt password hashing (10 salt rounds)
+  - [x] Zero-trust resident registration (`role = RESIDENT` strictly enforced)
+  - [x] Secure login with attempt rate limiting & HTTP-only cookies
+  - [x] Server-side logout with session invalidation
+  - [x] Administrator provisioning CLI script (`npm run seed:admin`)
+  - [x] Role-based authorization middleware (`requireAuth`, `requireRole`, `validateOriginCsrf`)
+  - [x] React AuthContext with session restoration after page refresh
+  - [x] Modern, responsive `/login`, `/register`, resident dashboard & admin console
+  - [x] Removal of demonstration role switcher
+  - [x] Automated 14-point test suite on isolated test database
+  - [x] End-to-end browser session & role verification
 
 - [ ] **Phase 2: Camera, GPS & Evidence Capture Engine**
   - [ ] Device rear-camera viewfinder & capture with fallback

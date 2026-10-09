@@ -35,19 +35,15 @@ All responses adhere to the standard envelope:
 ### System & Health
 - `GET /api/v1/health`: Server health check, uptime, and database connectivity.
 
-### Authentication (`/api/v1/auth`)
-- `POST /api/v1/auth/register`: Citizen registration (name, email, phone, password).
-- `POST /api/v1/auth/login`: Authenticate and receive JWT + user profile.
-- `GET /api/v1/auth/me`: Fetch current authenticated user.
+### Authentication & Sessions (`/api/v1/auth`)
+- `POST /api/v1/auth/register`: Register new resident account with email, password, full name, and optional phone. Sets `authToken` HTTP-only cookie.
+- `POST /api/v1/auth/login`: Authenticate resident or administrator with email & password. Rate-limited to 5 attempts per 15 minutes. Sets `authToken` HTTP-only cookie.
+- `POST /api/v1/auth/logout`: Revoke active session in PostgreSQL and clear `authToken` cookie.
+- `GET /api/v1/auth/me`: Retrieve currently authenticated user profile and verified database role.
 
-### Reports (`/api/v1/reports`)
-- `POST /api/v1/reports`: Submit new fault report with image, GPS, category, description.
-- `GET /api/v1/reports`: List user reports (citizens see own reports; admins see all reports).
-- `GET /api/v1/reports/:id`: Get full report details, AI review, and status timeline.
-- `GET /api/v1/reports/:id/image`: Authenticated streaming retrieval of the uploaded image.
-
-### Admin Actions (`/api/v1/admin`)
-- `GET /api/v1/admin/stats`: Aggregate counts (total, pending, verified, resolved, duplicate risk).
-- `GET /api/v1/admin/reports`: Filter and search reports across Macche, Belagavi.
-- `PATCH /api/v1/admin/reports/:id/status`: Transition report status, add remarks, append to history.
-- `POST /api/v1/admin/reports/:id/resolution`: Mark resolved with optional repair image proof.
+### Admin Verification & Authorization (`/api/v1/admin`)
+- `GET /api/v1/admin/ping`: Protected administrative route requiring `ADMIN` role. Validates active session and returns authority confirmation.
+- `GET /api/v1/admin/stats`: Aggregate counts (total, pending, verified, resolved, duplicate risk). [Phase 4]
+- `GET /api/v1/admin/reports`: Filter and search reports across Macche, Belagavi. [Phase 4]
+- `PATCH /api/v1/admin/reports/:id/status`: Transition report status, add remarks, append to history. [Phase 4]
+- `POST /api/v1/admin/reports/:id/resolution`: Mark resolved with optional repair image proof. [Phase 4]

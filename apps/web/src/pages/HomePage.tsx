@@ -18,12 +18,15 @@ import {
 } from '@streetlight-care/shared';
 import { StatusBadge } from '../components/StatusBadge';
 
+import { useAuth } from '../context/AuthContext';
+
 interface HomePageProps {
-  currentRole: UserRole;
   onNavigate: (tab: string) => void;
 }
 
-export const HomePage: React.FC<HomePageProps> = ({ currentRole, onNavigate }) => {
+export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
+  const { role } = useAuth();
+  const currentRole = role || UserRole.RESIDENT;
   const [health, setHealth] = useState<HealthCheckResponse | null>(null);
   const [loadingHealth, setLoadingHealth] = useState(true);
   const [healthError, setHealthError] = useState<string | null>(null);

@@ -25,6 +25,7 @@ logs/
 # Runtime data & private storage uploads
 storage/private/*
 !storage/private/.gitkeep
+.tools/
 
 # IDE & OS
 .vscode/

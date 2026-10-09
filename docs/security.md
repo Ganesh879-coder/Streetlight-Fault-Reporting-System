@@ -35,13 +35,21 @@ Access requires valid authenticated session through GET /api/v1/reports/:id/imag
 
 ## 3. Defense-in-Depth Mechanisms
 1. **HTTP Security Headers**: Enforced via `helmet` (HSTS, CSP, X-Frame-Options, X-Content-Type-Options).
-2. **Rate Limiting**:
-   - Authentication endpoints: 5 attempts per 15 minutes.
-   - Report submission: 10 reports per hour per IP/user.
-   - General API: 100 requests per minute per IP.
-3. **Database Security**:
+2. **Session Security & Storage**:
+   - Authentication tokens are delivered strictly via **`HttpOnly` cookies** with `SameSite=Lax`.
+   - Never stored in browser `localStorage` or `sessionStorage` (preventing XSS token exfiltration).
+   - Server-side session record in `sessions` table allows instant session revocation on logout.
+   - On every authenticated request, the user's role and active status are verified directly against PostgreSQL.
+3. **Privilege Escalation Protection**:
+   - Public registration strictly enforces `role = 'RESIDENT'` regardless of client payloads.
+   - Administrators cannot register through public interfaces; provisioned only via protected environment-variable CLI (`npm run seed:admin`).
+   - Passwords and hashes are strictly stripped from all API outputs.
+4. **Rate Limiting & CSRF**:
+   - Authentication endpoints: 5 failed attempts per 15 minutes before temporary lockout.
+   - Mutating state requests (`POST`, `PUT`, `PATCH`, `DELETE`) validate `Origin` and `Referer` headers against authorized origins.
+5. **Database Security**:
    - Parameterized queries via `pg` pool to prevent SQL injection.
    - Least-privilege database user.
-4. **Environment Isolation**:
-   - All credentials (`JWT_SECRET`, database passwords, AI API keys) are injected via process environment variables.
+6. **Environment Isolation**:
+   - All credentials (`JWT_SECRET`, database passwords, AI API keys, admin seed passwords) are injected via process environment variables.
    - Never committed to source control.

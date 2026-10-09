@@ -1,9 +1,13 @@
 import { Router } from 'express';
 import healthRouter from './health.js';
+import authRouter from './auth.js';
+import adminRouter from './admin.js';
 
 const router = Router();
 
-// Mount system health routes
+// Mount system routes
 router.use('/health', healthRouter);
+router.use('/auth', authRouter);
+router.use('/admin', adminRouter);
 
 export default router;

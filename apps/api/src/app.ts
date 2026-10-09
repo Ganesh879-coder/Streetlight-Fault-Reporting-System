@@ -1,6 +1,7 @@
 import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { config } from './config/index.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -23,6 +24,9 @@ export function createApp(): Express {
       credentials: true,
     })
   );
+
+  // Cookie parsing
+  app.use(cookieParser());
 
   // Body parsing
   app.use(express.json({ limit: '10mb' }));

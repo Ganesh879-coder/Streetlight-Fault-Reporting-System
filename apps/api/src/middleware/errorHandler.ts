@@ -10,14 +10,15 @@ export function errorHandler(
 ) {
   console.error(`[Error] ${req.method} ${req.url}:`, err);
 
-  if (err instanceof ZodError) {
+  if (err instanceof ZodError || (err && typeof err === 'object' && ('issues' in err || ('name' in err && err.name === 'ZodError')))) {
+    const issues = (err as ZodError).issues || (err as ZodError).errors || [];
     return res.status(400).json({
       success: false,
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Request input validation failed',
-        details: err.errors.map((e) => ({
-          field: e.path.join('.'),
+        details: issues.map((e) => ({
+          field: Array.isArray(e.path) ? e.path.join('.') : '',
           message: e.message,
         })),
       },

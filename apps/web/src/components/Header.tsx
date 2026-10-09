@@ -1,16 +1,18 @@
 import React from 'react';
-import { Lightbulb, MapPin, Shield, User } from 'lucide-react';
+import { Lightbulb, MapPin, User, LogOut, LogIn } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { UserRole } from '@streetlight-care/shared';
 
 interface HeaderProps {
-  currentRole: UserRole;
-  onRoleChange: (role: UserRole) => void;
+  onNavigate: (tab: string) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ currentRole, onRoleChange }) => {
+export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
+  const { user, isAuthenticated, logout } = useAuth();
+
   return (
     <header className="app-header">
-      <div className="brand-wrapper">
+      <div className="brand-wrapper" onClick={() => onNavigate('home')} style={{ cursor: 'pointer' }}>
         <div className="brand-icon-wrap">
           <Lightbulb size={24} color="#ffffff" />
         </div>
@@ -24,21 +26,44 @@ export const Header: React.FC<HeaderProps> = ({ currentRole, onRoleChange }) => 
         </div>
       </div>
 
-      <div className="role-switcher" role="group" aria-label="Select User Role">
-        <button
-          className={`role-pill-btn ${currentRole === UserRole.RESIDENT ? 'active' : ''}`}
-          onClick={() => onRoleChange(UserRole.RESIDENT)}
-        >
-          <User size={13} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />
-          Resident
-        </button>
-        <button
-          className={`role-pill-btn ${currentRole === UserRole.ADMIN ? 'active' : ''}`}
-          onClick={() => onRoleChange(UserRole.ADMIN)}
-        >
-          <Shield size={13} style={{ display: 'inline', marginRight: 4, verticalAlign: -1 }} />
-          Admin
-        </button>
+      <div className="auth-header-actions">
+        {isAuthenticated && user ? (
+          <div className="user-pill">
+            <div className="user-pill-info">
+              <span className="user-pill-name">{user.fullName.split(' ')[0]}</span>
+              <span className={`user-role-badge ${user.role === UserRole.ADMIN ? 'admin' : 'resident'}`}>
+                {user.role}
+              </span>
+            </div>
+            <button
+              className="icon-btn-header"
+              onClick={logout}
+              title="Sign Out"
+              aria-label="Sign Out"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              className="btn-secondary"
+              onClick={() => onNavigate('login')}
+              style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+            >
+              <LogIn size={14} />
+              <span>Login</span>
+            </button>
+            <button
+              className="btn-primary"
+              onClick={() => onNavigate('register')}
+              style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+            >
+              <User size={14} />
+              <span>Register</span>
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

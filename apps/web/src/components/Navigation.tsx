@@ -1,14 +1,16 @@
 import React from 'react';
-import { Home, Camera, FileText, Map, Shield } from 'lucide-react';
+import { Home, Camera, FileText, Map, Shield, User, LogIn } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { UserRole } from '@streetlight-care/shared';
 
 interface NavigationProps {
   currentTab: string;
   onTabChange: (tab: string) => void;
-  role: UserRole;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange, role }) => {
+export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange }) => {
+  const { user, isAuthenticated } = useAuth();
+
   return (
     <nav className="mobile-nav" aria-label="Mobile Navigation">
       <button
@@ -31,8 +33,8 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
       <button
         className="nav-item-center"
         onClick={() => onTabChange('capture')}
-        title="Report New Fault"
-        aria-label="Report Fault"
+        title="Report Streetlight Fault"
+        aria-label="Report Streetlight Fault"
       >
         <Camera size={24} />
       </button>
@@ -45,7 +47,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
         <span>Map</span>
       </button>
 
-      {role === UserRole.ADMIN ? (
+      {isAuthenticated && user?.role === UserRole.ADMIN ? (
         <button
           className={`nav-item ${currentTab === 'admin' ? 'active' : ''}`}
           onClick={() => onTabChange('admin')}
@@ -53,13 +55,21 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
           <Shield size={20} />
           <span>Admin</span>
         </button>
+      ) : isAuthenticated ? (
+        <button
+          className={`nav-item ${currentTab === 'resident' ? 'active' : ''}`}
+          onClick={() => onTabChange('resident')}
+        >
+          <User size={20} />
+          <span>Profile</span>
+        </button>
       ) : (
         <button
-          className={`nav-item ${currentTab === 'status' ? 'active' : ''}`}
-          onClick={() => onTabChange('status')}
+          className={`nav-item ${currentTab === 'login' ? 'active' : ''}`}
+          onClick={() => onTabChange('login')}
         >
-          <Home size={20} />
-          <span>System</span>
+          <LogIn size={20} />
+          <span>Login</span>
         </button>
       )}
     </nav>
