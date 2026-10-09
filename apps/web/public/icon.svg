@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <!-- Background Rounded Rect -->
+  <rect width="100" height="100" rx="24" fill="#090d16" />
+  <circle cx="50" cy="35" r="30" fill="url(#glow)" />
+  <!-- Streetlight Pole & Fixture -->
+  <path d="M50 85 L50 45" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
+  <path d="M50 45 C50 30 65 24 72 26" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
+  <!-- Lamp Head -->
+  <path d="M66 26 L78 28 L74 34 L64 31 Z" fill="#38bdf8" />
+  <!-- Radiant Beam -->
+  <polygon points="65,33 45,68 85,68" fill="#38bdf8" opacity="0.25" />
+  <!-- Shield Badge -->
+  <path d="M30 65 C30 55 50 50 50 50 C50 50 70 55 70 65 C70 78 50 86 50 86 C50 86 30 78 30 65 Z" fill="url(#grad)" opacity="0.9" />
+  <path d="M42 66 L47 71 L58 60" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

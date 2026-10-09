@@ -1,0 +1,2 @@
+# Private storage directory - secure storage for raw uploaded images
+# Never serve files from this directory directly via static web server routes.
