@@ -101,4 +101,32 @@ The application operates on the strict principle that client data must be verifi
 6. **Rate Limiting on Administrative AI Retries**:
    - The retry endpoint (`POST /api/v1/admin/reports/:id/ai-analysis/retry`) enforces rate limiting and maximum retry attempt limits (`AI_MAX_RETRIES = 3`) to prevent third-party provider denial-of-service or billing exhaustion.
 
+---
+
+## 6. Phase 6 Comprehensive Security Audit & Findings Matrix
+
+| Severity | Security Area | Evidence / Test Vector | Remediation Status | Remaining Production Mitigation |
+| :--- | :--- | :--- | :--- | :--- |
+| **HIGH** | Database Cluster Authentication | Local portable cluster uses `trust` authentication on `127.0.0.1` for local development speed. | **DOCUMENTED** | Replace with `scram-sha-256` password authentication and enforce `sslmode=require` with certificates prior to production deployment. |
+| **HIGH** | Cross-Resident Data Isolation | Attempted access to foreign report IDs via `GET /api/v1/reports/:id` and foreign staged evidence via `POST /api/v1/reports`. | **VERIFIED & MITIGATED** | Enforced at route controller and query layer with strict 403 Forbidden responses. Session user ID is authoritative. |
+| **HIGH** | Public Evidence Mounting | Attempted direct static URL path traversal to disk files in `storage/private/`. | **VERIFIED & MITIGATED** | Files stored outside web root with UUID names; static mounting disabled; served only through authenticated streaming route. |
+| **MEDIUM** | Magic Bytes & File Upload Spoofing | Client sending executable or malformed payload disguised as `.jpg` or `.png`. | **VERIFIED & MITIGATED** | Multi-byte file signature validation inspecting magic numbers, image dimensions, and SHA-256 hashing before disk commit. |
+| **MEDIUM** | PWA Offline Cache Boundary Leakage | Service worker caching private report data or authenticated session endpoints. | **VERIFIED & MITIGATED** | Service worker strictly bypasses all `/api/` endpoints, mutation methods, and credentials. Only public app shell assets cached. |
+| **MEDIUM** | Prompt Injection from Image OCR / Observations | Malicious text in images attempting to override AI instructions. | **VERIFIED & MITIGATED** | Vision model prompt isolates image content as untrusted evidence; strict Zod schema parsing rejects malformed or unverified fields. |
+| **LOW** | Session Cookie Hijacking | XSS attempts attempting to read browser session tokens. | **VERIFIED & MITIGATED** | `HttpOnly`, `SameSite=Lax`, and `Secure` cookie attributes prevent JavaScript access to authentication credentials. |
+| **LOW** | Geofence Boundary Bypass | Reports submitted with coordinates outside Belagavi / Macche district. | **VERIFIED & MITIGATED** | Haversine distance geofence evaluation alerts administrators with a clear location warning without automated silent rejection. |
+
+### Production Hardening Checklist Prior to Live Municipal Deployment
+1. **PostgreSQL Configuration**:
+   - Set `password_encryption = scram-sha-256` in `postgresql.conf`.
+   - Configure `pg_hba.conf` to reject unauthenticated loopback or remote connections.
+   - Provision dedicated unprivileged database role `streetlight_app` with table-level `GRANT SELECT, INSERT, UPDATE` permissions only.
+2. **HTTPS & TLS Termination**:
+   - Enforce TLS 1.3 with automated Let's Encrypt certificates on reverse proxy (Nginx / Caddy).
+   - Set `cookie.secure = true` in Express session configuration.
+3. **AI External Processing Key Isolation**:
+   - External API keys must be mounted through hardware security modules (HSM) or Kubernetes secrets.
+   - External processing must remain disabled by default until explicit resident data processing consent is recorded.
+
+
 

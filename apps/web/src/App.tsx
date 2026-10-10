@@ -12,13 +12,26 @@ import { CapturePage } from './pages/CapturePage';
 import { NewReportPage } from './pages/NewReportPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
-import { Map, ShieldAlert } from 'lucide-react';
+import { Map, ShieldAlert, WifiOff } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>('home');
   const [stagedEvidence, setStagedEvidence] = useState<EvidenceUpload | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  // Online / offline network detection
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Handle post-login redirection
   useEffect(() => {
@@ -143,6 +156,14 @@ const AppContent: React.FC = () => {
   return (
     <div className="app-container">
       <Header onNavigate={handleNavigate} />
+      {!isOnline && (
+        <div className="offline-banner" role="alert" id="offline-status-banner">
+          <WifiOff size={16} />
+          <span>
+            <strong>Offline Mode:</strong> Server is unreachable. Submitting reports, uploading photos, and status updates require an internet connection.
+          </span>
+        </div>
+      )}
       <main className="main-content">{renderContent()}</main>
       <Navigation currentTab={currentTab} onTabChange={handleNavigate} />
     </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lightbulb, MapPin, User, LogOut, LogIn } from 'lucide-react';
+import { Lightbulb, MapPin, User, LogOut, LogIn, Camera } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '@streetlight-care/shared';
 
@@ -25,6 +25,51 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+
+      {/* Desktop Navigation Links */}
+      <nav className="desktop-header-nav" aria-label="Desktop Navigation">
+        <button
+          className="header-nav-btn"
+          id="desktop-nav-home"
+          onClick={() => onNavigate('home')}
+        >
+          Overview
+        </button>
+        {isAuthenticated && (
+          <button
+            className="header-nav-btn"
+            id="desktop-nav-reports"
+            onClick={() => onNavigate('reports')}
+          >
+            Reports
+          </button>
+        )}
+        <button
+          className="header-nav-btn header-nav-cta"
+          id="desktop-nav-capture"
+          onClick={() => onNavigate('capture')}
+        >
+          <Camera size={14} />
+          <span>Report Fault</span>
+        </button>
+        {isAuthenticated && user?.role === UserRole.ADMIN ? (
+          <button
+            className="header-nav-btn header-nav-admin"
+            id="desktop-nav-admin"
+            onClick={() => onNavigate('admin')}
+          >
+            Admin Console
+          </button>
+        ) : (
+          <button
+            className="header-nav-btn"
+            id="desktop-nav-map"
+            onClick={() => onNavigate('map')}
+          >
+            Map
+          </button>
+        )}
+      </nav>
 
       <div className="auth-header-actions">
         {isAuthenticated && user ? (

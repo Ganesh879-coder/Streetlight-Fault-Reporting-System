@@ -145,6 +145,11 @@ export const CapturePage: React.FC<CapturePageProps> = ({ onNavigate }) => {
       return;
     }
 
+    if (!navigator.onLine) {
+      setUploadError('Device is offline. Staging photographic evidence requires an active internet connection.');
+      return;
+    }
+
     if (!coords) {
       setUploadError('Valid GPS coordinates are required to stage streetlight evidence. Please fetch location.');
       return;

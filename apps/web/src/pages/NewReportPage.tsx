@@ -67,6 +67,11 @@ export const NewReportPage: React.FC<NewReportPageProps> = ({
       return;
     }
 
+    if (!navigator.onLine) {
+      setError('Device is offline. Report submission requires an active internet connection to securely commit to the municipal database.');
+      return;
+    }
+
     if (description.trim().length < 5) {
       setError('Please provide at least 5 characters describing the streetlight fault.');
       return;

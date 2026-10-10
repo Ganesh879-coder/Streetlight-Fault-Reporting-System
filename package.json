@@ -23,6 +23,7 @@
   "devDependencies": {
     "concurrently": "^9.1.2",
     "playwright": "^1.64.0",
+    "pptxgenjs": "^4.0.1",
     "typescript": "^5.7.3"
   }
 }

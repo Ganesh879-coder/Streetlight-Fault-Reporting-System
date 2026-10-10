@@ -108,6 +108,24 @@ node scripts/verify_phase5.mjs
 
 ---
 
+## 📱 Phase 6: PWA Reliability, Final Verification & VTU Submission
+- **Progressive Web App Compliance**: W3C `manifest.webmanifest` (192x192 & 512x512 PNG + SVG icons, standalone display mode, portrait orientation).
+- **Service Worker Precaching (`v2`)**: Automated static app-shell precaching with versioned cache cleanup (`sw.js`).
+- **Strict Offline Boundary**: All `/api/` endpoints, user sessions, reports, and mutation requests are strictly network-only. The UI displays an amber alert banner in offline mode and blocks submissions safely without issuing false receipts.
+- **Rollup Chunk Optimization**: Manual chunking (`vendor-react`, `vendor-leaflet`, `vendor-icons`) ensuring all initial bundles remain < 185 kB.
+- **Cross-Browser Verification**: E2E tested via Playwright across Chromium and Microsoft Edge channels on Desktop (1440x900) and Mobile (390x844).
+- **91 Automated Tests Passing**: 88 API integration tests + 3 shared validation tests with 0 failures.
+- **VTU Submission Suite (`docs/vtu/`)**:
+  - `docs/vtu/final_project_report.md`: 35-section formal VTU CSE project report.
+  - `docs/vtu/final_presentation.md`: 20-slide presentation deck with speaker notes.
+  - `docs/vtu/Streetlight_Care_VTU_Presentation.pptx`: PowerPoint slide deck (20 slides, embedded screenshots, 4 MB).
+  - `docs/vtu/viva_questions.md`: 12 comprehensive viva voce defense questions & answers.
+  - `docs/vtu/demo_script.md`: Step-by-step 10-minute live demonstration script.
+  - `docs/vtu/field_survey_analysis_template.md`: Community survey methodology & data ledger.
+  - `docs/vtu/final_verification_report.md`: QA matrix and sign-off report.
+
+---
+
 ## 🛡️ Security Highlights
 - Strict file validation via binary magic numbers (JPEG/PNG/WebP) and dimension bounds.
 - Uploads are hashed with SHA-256 and stored with random UUID filenames in private disk storage.
@@ -115,11 +133,13 @@ node scripts/verify_phase5.mjs
 - Cross-resident evidence and report isolation: 403 Forbidden strictly enforced for unauthorized residents.
 - Zero-trust architecture for client-provided metadata, MIME types, and roles.
 - State machine rules prevent arbitrary or illegal status jumps.
+- PostgreSQL production hardening requirements documented in `docs/security.md`.
 
 ---
 
 ## 👥 Roles
 - **Resident**: PWA access, device camera capture, GPS accuracy tracking, fault reporting, unique report code receipts, personal report directory, and live status timeline.
 - **Administrator**: Secure login, report triage queue, state transition controls with mandatory inspection remarks, and audit trail generation.
+
 
 

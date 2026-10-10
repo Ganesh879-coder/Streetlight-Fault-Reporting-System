@@ -4,7 +4,7 @@ import { App } from './App';
 import './index.css';
 
 // Register PWA service worker if supported
-if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+if ('serviceWorker' in navigator && (import.meta.env.PROD || (window as any).__ENABLE_SW__)) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js')
