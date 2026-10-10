@@ -5,6 +5,8 @@ import { UserRole } from '@streetlight-care/shared';
 import {
   adminListReports,
   adminUpdateReportStatus,
+  adminGetStats,
+  adminResolveReport,
 } from '../controllers/reportController.js';
 import { validateOriginCsrf } from '../middleware/authMiddleware.js';
 
@@ -23,7 +25,10 @@ router.get('/ping', requireAuth, requireRole([UserRole.ADMIN]), (req: Request, r
   });
 });
 
-// Phase 3 Minimal Admin Report Management Endpoints
+// Phase 4 Operational Metrics & Analytics
+router.get('/stats', requireAuth, requireRole([UserRole.ADMIN]), adminGetStats);
+
+// Phase 4 Admin Report Management & Triage Endpoints
 router.get('/reports', requireAuth, requireRole([UserRole.ADMIN]), adminListReports);
 router.patch(
   '/reports/:id/status',
@@ -31,6 +36,13 @@ router.patch(
   requireRole([UserRole.ADMIN]),
   validateOriginCsrf,
   adminUpdateReportStatus
+);
+router.post(
+  '/reports/:id/resolution',
+  requireAuth,
+  requireRole([UserRole.ADMIN]),
+  validateOriginCsrf,
+  adminResolveReport
 );
 
 export default router;

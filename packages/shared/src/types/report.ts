@@ -32,6 +32,16 @@ export interface GeoLocation {
   accuracyMeters?: number;
 }
 
+export interface ReportImageMeta {
+  id: string;
+  imageType: 'INITIAL_REPORT' | 'REPAIR_EVIDENCE';
+  imageUrl: string;
+  sha256Hash: string;
+  fileSizeBytes: number;
+  mimeType: string;
+  createdAt: string;
+}
+
 export interface Report {
   id: string;
   reportCode: string;
@@ -48,10 +58,17 @@ export interface Report {
   evidenceId?: string;
   imageUrl?: string;
   sha256Hash?: string;
+  repairEvidenceId?: string;
+  repairImageUrl?: string;
+  repairSha256Hash?: string;
+  resolvedBy?: string;
+  resolvedByName?: string;
+  resolutionNotes?: string;
   resolvedAt?: string;
   createdAt: string;
   updatedAt: string;
   statusHistory?: StatusHistoryEntry[];
+  images?: ReportImageMeta[];
 }
 
 export interface StatusHistoryEntry {
@@ -83,3 +100,37 @@ export const UpdateStatusSchema = z.object({
 });
 
 export type UpdateStatusInput = z.infer<typeof UpdateStatusSchema>;
+
+export const ResolveReportSchema = z.object({
+  remarks: z.string().min(3, 'A clear resolution note of at least 3 characters must be provided').max(1000),
+  repairEvidenceId: z.string().uuid('A valid staged repair evidence ID is required').optional(),
+});
+
+export type ResolveReportInput = z.infer<typeof ResolveReportSchema>;
+
+export interface AdminStats {
+  totalReports: number;
+  statusCounts: Record<ReportStatus, number>;
+  categoryCounts: Record<FaultCategory, number>;
+  pendingTriageCount: number;
+  activeRepairsCount: number;
+  resolvedCount: number;
+  criticalHazardsCount: number;
+  avgResolutionTimeHours: number | null;
+  weeklyActivity: Array<{
+    date: string;
+    submitted: number;
+    resolved: number;
+  }>;
+}
+
+export interface AdminReportsFilter {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: ReportStatus | ReportStatus[];
+  category?: FaultCategory | FaultCategory[];
+  sortBy?: 'createdAt' | 'updatedAt' | 'reportCode' | 'category' | 'status';
+  sortOrder?: 'ASC' | 'DESC';
+  allForMap?: boolean;
+}

@@ -68,12 +68,12 @@
   - [x] 23 integration tests in `apps/api/test/reports.test.ts` (57 total API tests passing)
   - [x] Playwright E2E browser verification script (`scripts/verify_phase3.mjs`) passing with 6 screenshot artifacts
 
-- [ ] **Phase 4: Admin Management Dashboard & Interactive Map**
-  - [ ] Admin metrics & analytics dashboard
-  - [ ] Interactive Leaflet map with fault pins in Macche
-  - [ ] Search, filter, and triage system
-  - [ ] Status updates with mandatory remarks & history logging
-  - [ ] Before/after repair evidence recording
+- [x] **Phase 4: Admin Management Dashboard & Interactive Map**
+  - [x] Admin metrics & analytics dashboard (`GET /api/v1/admin/stats` with 5 KPI cards, breakdown, & 7-day trend chart)
+  - [x] Interactive Leaflet map with fault pins in Macche (`15.8617° N, 74.4578° E`, status badges, hazard beacon pulsing, drawer inspector)
+  - [x] Search, filter, and triage system (keyword search across code/desc/resident/address, status & category multi-filters)
+  - [x] Status updates with mandatory remarks & history logging (`PATCH /api/v1/admin/reports/:id/status` with `status_history`)
+  - [x] Before/after repair evidence recording (`POST /api/v1/admin/reports/:id/resolution` and dual photo comparison stack)
 
 - [ ] **Phase 5: Hybrid AI Analysis & Authenticity Risk Pipeline**
   - [ ] Streetlight presence & fault categorization engine

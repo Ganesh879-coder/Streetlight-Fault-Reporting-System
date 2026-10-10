@@ -101,21 +101,56 @@ All responses adhere to the standard envelope:
   - **Auth**: Required (Author Resident or `ADMIN`)
   - **Response**: 200 OK with complete report details including authenticated evidence image stream URL, GPS coordinates, accuracy, and full chronological `statusHistory` array. Returns 403 Forbidden if accessed by an unauthorized resident.
 
-### Administrative Report Management (`/api/v1/admin`) — Phase 3 Minimal APIs
+### Administrative Operations & Analytics (`/api/v1/admin`) — Phase 4
+- `GET /api/v1/admin/stats`:
+  - **Auth**: Required (`ADMIN` role only)
+  - **Response**: 200 OK with aggregated KPI metrics:
+    - `totalReports`: Total number of submissions.
+    - `statusCounts`: Record of report count by status.
+    - `categoryCounts`: Record of report count by defect category.
+    - `pendingTriageCount`: Submissions requiring admin or civic review (`SUBMITTED`, `AI_REVIEW`, `PENDING_VERIFICATION`).
+    - `activeRepairsCount`: Dispatched maintenance items (`VERIFIED`, `IN_PROGRESS`).
+    - `resolvedCount`: Completed repairs (`RESOLVED`).
+    - `criticalHazardsCount`: Unresolved electrical hazards (`EXPOSED_WIRING`, `POLE_DAMAGE`).
+    - `avgResolutionTimeHours`: Average time to resolve in hours.
+    - `weeklyActivity`: 7-day trend array of `{ date, submitted, resolved }`.
+
 - `GET /api/v1/admin/reports`:
   - **Auth**: Required (`ADMIN` role only)
-  - **Query Parameters**: `page`, `limit`, `status`, `category`
-  - **Response**: 200 OK with paginated list of all community reports across Macche with resident names and telemetry.
+  - **Query Parameters**:
+    - `page` (number, default: 1)
+    - `limit` (number, default: 20)
+    - `search` (string, optional): Full-text keyword match across report code, description, address text, resident name, and category.
+    - `status` (ReportStatus | ReportStatus[], optional)
+    - `category` (FaultCategory | FaultCategory[], optional)
+    - `sortBy` ('createdAt' | 'updatedAt' | 'reportCode' | 'category' | 'status', default: 'createdAt')
+    - `sortOrder` ('ASC' | 'DESC', default: 'DESC')
+    - `allForMap` (boolean, optional): Fetches up to 500 reports without pagination for rendering spatial pins on the Macche ward map.
+  - **Response**: 200 OK with `{ reports, total, page, limit, totalPages }`.
+
 - `PATCH /api/v1/admin/reports/:id/status`:
-  - **Auth**: Required (`ADMIN` role only)
+  - **Auth**: Required (`ADMIN` role only, CSRF-protected)
   - **Request Body (JSON)**:
-    - `newStatus` (ReportStatus enum, required): Valid target status per lifecycle rules.
-    - `remarks` (String, min 3, max 1000, required): Administrative inspection or dispatch note.
+    - `newStatus` (ReportStatus enum, required): Valid target status per state machine.
+    - `remarks` (String, min 3, max 500, required): Administrative dispatch or triage note.
   - **Behavior**:
     - Validates state transition against `ALLOWED_STATUS_TRANSITIONS`.
     - Updates `reports.status` and `reports.resolved_at` (if transitioning to `RESOLVED`).
     - Appends an immutable record into `status_history` recording actor ID, name, old status, new status, and remarks.
     - Emits structured record in `audit_logs`.
   - **Response**: 200 OK with updated report object.
+
+- `POST /api/v1/admin/reports/:id/resolution`:
+  - **Auth**: Required (`ADMIN` role only, CSRF-protected)
+  - **Request Body (JSON)**:
+    - `remarks` (String, min 3, max 1000, required): Municipal repair notes describing work completed by maintenance crews.
+    - `repairEvidenceId` (UUID, optional): Staged photo evidence of the repaired luminaire/fixture.
+  - **Behavior**:
+    - Verifies report exists and status transition to `RESOLVED` is permitted.
+    - If `repairEvidenceId` is provided: attaches staged image to report with `image_type = 'REPAIR_EVIDENCE'` in `images` ledger, records SHA-256 hash, and marks evidence as `ATTACHED`.
+    - Sets `status = 'RESOLVED'`, `resolved_at = NOW()`, `resolved_by = admin_id`, and `resolution_notes = remarks`.
+    - Appends immutable `status_history` record and emits `audit_logs` entry.
+  - **Response**: 200 OK with resolved report object including both initial defect photo and repair verification photo metadata.
+
 
 

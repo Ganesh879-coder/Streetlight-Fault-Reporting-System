@@ -27,7 +27,7 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
   reportId,
   onNavigate,
 }) => {
-  useAuth();
+  const { user } = useAuth();
   const [report, setReport] = useState<Report | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,9 +77,12 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
           <div>
             <h3>Unable to Load Report</h3>
             <p>{error || 'The requested report could not be found.'}</p>
-            <button className="btn-secondary mt-3" onClick={() => onNavigate('reports')}>
+            <button
+              className="btn-secondary mt-3"
+              onClick={() => onNavigate(user?.role === 'ADMIN' ? 'admin' : 'reports')}
+            >
               <ArrowLeft size={16} />
-              <span>Back to Reports</span>
+              <span>Back</span>
             </button>
           </div>
         </div>
@@ -104,11 +107,11 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
       <div className="detail-top-nav flex-between">
         <button
           className="btn-back-text"
-          onClick={() => onNavigate('reports')}
-          title="Back to Reports directory"
+          onClick={() => onNavigate(user?.role === 'ADMIN' ? 'admin' : 'reports')}
+          title="Back"
         >
           <ArrowLeft size={16} />
-          <span>My Reports</span>
+          <span>{user?.role === 'ADMIN' ? 'Admin Console' : 'My Reports'}</span>
         </button>
         <div className="report-badge-top">
           <span
@@ -157,11 +160,43 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
           {report.addressText && (
             <p className="detail-address-text mt-2">
               <MapPin size={14} color="var(--accent-cyan)" />
-              <span><strong>Landmark:</strong> {report.addressText}</span>
+              <span>
+                <strong>Landmark:</strong> {report.addressText}
+              </span>
             </p>
           )}
         </div>
       </div>
+
+      {/* Resolution Summary Card if Resolved */}
+      {report.status === ReportStatus.RESOLVED && (
+        <div className="resolution-summary-card mt-3" id="resolution-summary-card">
+          <div className="flex-center gap-2 mb-2">
+            <CheckCircle2 size={20} color="#10b981" />
+            <h3 style={{ color: '#10b981', margin: 0 }}>Repaired & Verified by Municipality</h3>
+          </div>
+          {report.resolutionNotes && (
+            <p className="resolution-notes-text">{report.resolutionNotes}</p>
+          )}
+          <div className="resolution-meta-row mt-3 flex-between flex-wrap gap-2 text-xs text-muted">
+            <span>
+              <strong>Verified By:</strong> {report.resolvedByName || 'Municipal Administrator'}
+            </span>
+            {report.resolvedAt && (
+              <span>
+                <strong>Completed On:</strong>{' '}
+                {new Date(report.resolvedAt).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main Grid: Evidence on Left, Status Timeline on Right */}
       <div className="detail-grid-layout mt-4">
@@ -172,7 +207,42 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
             <h3>Photographic Evidence</h3>
           </div>
 
-          {report.evidenceId ? (
+          {/* Before & After Dual Preview or Single Evidence */}
+          {report.repairEvidenceId ? (
+            <div className="before-after-evidence-stack mt-3" id="before-after-evidence-stack">
+              <div className="evidence-split-card">
+                <span className="split-badge split-before">Initial Fault (Before)</span>
+                {report.evidenceId && (
+                  <img
+                    src={`/api/v1/evidence/${report.evidenceId}/image`}
+                    alt="Initial fault evidence"
+                    className="detail-evidence-img"
+                  />
+                )}
+                <div className="image-caption flex-between">
+                  <span>Resident Citizen Capture</span>
+                  <span className="font-mono text-xs">
+                    {report.sha256Hash ? `${report.sha256Hash.substring(0, 14)}...` : ''}
+                  </span>
+                </div>
+              </div>
+
+              <div className="evidence-split-card mt-3">
+                <span className="split-badge split-after">Municipal Repair Proof (After)</span>
+                <img
+                  src={`/api/v1/evidence/${report.repairEvidenceId}/image`}
+                  alt="Repair proof evidence"
+                  className="detail-evidence-img"
+                />
+                <div className="image-caption flex-between">
+                  <span>Authorized Field Repair</span>
+                  <span className="font-mono text-xs">
+                    {report.repairSha256Hash ? `${report.repairSha256Hash.substring(0, 14)}...` : ''}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ) : report.evidenceId ? (
             <div className="detail-image-box mt-3">
               <img
                 src={`/api/v1/evidence/${report.evidenceId}/image`}

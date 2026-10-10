@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import {
   CreateReportSchema,
   UpdateStatusSchema,
+  ResolveReportSchema,
   ReportStatus,
   FaultCategory,
 } from '@streetlight-care/shared';
@@ -11,6 +12,8 @@ import {
   getReportById,
   getAllReportsAdmin,
   updateReportStatusAdmin,
+  resolveReportAdmin,
+  getAdminStats,
   ReportError,
 } from '../services/reportService.js';
 
@@ -111,14 +114,58 @@ export async function adminListReports(req: Request, res: Response, next: NextFu
   try {
     const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
-    const status = req.query.status as ReportStatus | undefined;
-    const category = req.query.category as FaultCategory | undefined;
+    
+    // Status filter (single or comma-separated list)
+    let status: ReportStatus | ReportStatus[] | undefined;
+    if (typeof req.query.status === 'string' && req.query.status.trim().length > 0) {
+      if (req.query.status.includes(',')) {
+        status = req.query.status.split(',').map((s) => s.trim()) as ReportStatus[];
+      } else {
+        status = req.query.status.trim() as ReportStatus;
+      }
+    }
 
-    const result = await getAllReportsAdmin({ page, limit, status, category });
+    // Category filter (single or comma-separated list)
+    let category: FaultCategory | FaultCategory[] | undefined;
+    if (typeof req.query.category === 'string' && req.query.category.trim().length > 0) {
+      if (req.query.category.includes(',')) {
+        category = req.query.category.split(',').map((c) => c.trim()) as FaultCategory[];
+      } else {
+        category = req.query.category.trim() as FaultCategory;
+      }
+    }
+
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    const sortBy = typeof req.query.sortBy === 'string' ? (req.query.sortBy as any) : undefined;
+    const sortOrder = req.query.sortOrder === 'ASC' ? 'ASC' : 'DESC';
+    const allForMap = req.query.allForMap === 'true';
+
+    const result = await getAllReportsAdmin({
+      page,
+      limit,
+      status,
+      category,
+      search,
+      sortBy,
+      sortOrder,
+      allForMap,
+    });
 
     return res.status(200).json({
       success: true,
       data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminGetStats(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const stats = await getAdminStats();
+    return res.status(200).json({
+      success: true,
+      data: stats,
     });
   } catch (error) {
     next(error);
@@ -146,6 +193,42 @@ export async function adminUpdateReportStatus(req: Request, res: Response, next:
       success: true,
       data: { report: updated },
       message: `Report status successfully updated to '${updated.status}'.`,
+    });
+  } catch (error) {
+    if (error instanceof ReportError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+    next(error);
+  }
+}
+
+export async function adminResolveReport(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHENTICATED',
+          message: 'Admin authentication required.',
+        },
+      });
+    }
+
+    const reportId = req.params.id;
+    const parsed = ResolveReportSchema.parse(req.body);
+
+    const updated = await resolveReportAdmin(reportId, req.user, parsed);
+
+    return res.status(200).json({
+      success: true,
+      data: { report: updated },
+      message: `Report ${updated.reportCode} successfully marked as RESOLVED.`,
     });
   } catch (error) {
     if (error instanceof ReportError) {

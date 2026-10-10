@@ -169,6 +169,8 @@ export const ALLOWED_STATUS_TRANSITIONS: Record<ReportStatus, ReportStatus[]> = 
   ],
   [ReportStatus.PENDING_VERIFICATION]: [
     ReportStatus.VERIFIED,
+    ReportStatus.IN_PROGRESS,
+    ReportStatus.RESOLVED,
     ReportStatus.REJECTED,
     ReportStatus.DUPLICATE,
     ReportStatus.NEEDS_MORE_INFORMATION,

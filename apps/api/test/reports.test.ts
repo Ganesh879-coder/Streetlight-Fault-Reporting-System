@@ -24,7 +24,6 @@ before(async () => {
 
 after(async () => {
   server.close();
-  await pool.end();
 });
 
 beforeEach(async () => {

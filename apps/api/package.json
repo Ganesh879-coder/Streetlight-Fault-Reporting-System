@@ -9,7 +9,7 @@
     "start": "node dist/index.js",
     "migrate": "tsx src/database/migrate.ts",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
-    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts test/reports.test.ts"
+    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts test/reports.test.ts test/admin.test.ts"
   },
   "dependencies": {
     "@streetlight-care/shared": "*",
