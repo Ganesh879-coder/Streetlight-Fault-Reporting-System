@@ -80,3 +80,25 @@ The application operates on the strict principle that client data must be verifi
    - Status updates require `ADMIN` role authentication (`PATCH /api/v1/admin/reports/:id/status`).
    - Every status update enforces state machine rules (`ALLOWED_STATUS_TRANSITIONS`), requires non-empty remarks, and commits an immutable entry in `status_history` and `audit_logs`.
 
+---
+
+## 5. Phase 5 AI Security, Privacy & Reliability Guardrails
+
+1. **External Third-Party Processing Consent**:
+   - Private evidence images are **never** transmitted to external third-party AI APIs unless `AI_EXTERNAL_PROCESSING_ENABLED=true` is affirmatively enabled in server environment variables.
+   - When external processing is disabled, the system defaults to deterministic local execution or marks external checks `NOT_CONFIGURED`.
+2. **Credential Confidentiality**:
+   - Third-party AI API keys (`AI_VISION_API_KEY`, `SIGHTENGINE_API_USER`, `SIGHTENGINE_API_SECRET`) are stored strictly on the backend.
+   - API keys and tokens are **never** exposed in HTTP responses, client-side bundles, or error diagnostic objects.
+3. **Prompt Injection & Untrusted Visual Text Defense**:
+   - User-supplied text (such as problem descriptions or address notes) is separated from system instructions using structured JSON envelopes.
+   - Any text extracted by optical character recognition (OCR) or model observations from photographs is treated as untrusted data and strictly validated with Zod schemas.
+4. **Safe Error Handling & Log Redaction**:
+   - Private disk paths, internal stack traces, and raw provider request bodies containing authorization headers are sanitized and redacted prior to logging.
+5. **Fail-Safe Processing & Anti-False-Rejection**:
+   - Provider timeouts (configured default 15s) or API downtime cannot crash the Express API or worker process.
+   - Inconclusive or failed AI analyses **never cause automated report rejection**. Every citizen report remains fully eligible for manual administrative verification.
+6. **Rate Limiting on Administrative AI Retries**:
+   - The retry endpoint (`POST /api/v1/admin/reports/:id/ai-analysis/retry`) enforces rate limiting and maximum retry attempt limits (`AI_MAX_RETRIES = 3`) to prevent third-party provider denial-of-service or billing exhaustion.
+
+

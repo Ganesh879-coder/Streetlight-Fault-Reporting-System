@@ -56,28 +56,40 @@ npm run db:migrate
 npm run seed:admin
 ```
 
-### 4. Running the Development Servers
+### 4. Running the Development Servers & AI Worker
 ```bash
 # Start both API and Web concurrently:
 npm run dev
 
-# Or start independently:
+# Or start components independently:
 npm run dev:api    # Starts Express API at http://localhost:5000
 npm run dev:web    # Starts Vite React App at http://localhost:5173
+npm run worker:ai  # Starts standalone background AI job processor
 ```
 
 ### 5. Running Tests
 ```bash
-# Run unit and integration tests (57 tests across auth, evidence & reporting):
+# Run unit and integration tests (88 tests passing across auth, evidence, reporting & AI):
 npm test
 
-# Run Phase 3 end-to-end browser verification (Playwright):
-node scripts/verify_phase3.mjs
+# Run Phase 5 end-to-end browser verification (Playwright):
+node scripts/verify_phase5.mjs
 ```
 
 ---
 
-## 📋 Phase 3: Fault Reporting & Resident Tracking
+## 🤖 Phase 5: Hybrid AI Fault Detection & Authenticity Risk
+- **Configurable Multimodal Vision**: Provider abstraction (`IVisionProvider`) supporting OpenAI GPT-4o-mini, Google Gemini 1.5 Flash Vision, and deterministic local mock.
+- **Physical Still-Photo Limitation**: Accurately flags non-physical electrical defects (outage, flickering) as `NOT_VISUALLY_VERIFIABLE` with clear advisory notices.
+- **Dedicated Synthetic Detector**: Official Sightengine `genai` API integration with provisional risk thresholds.
+- **Exact & Perceptual Duplicate Detection**: Server-computed SHA-256 binary hash matching + 64-bit dHash perceptual hash matching within a 250m spatial radius.
+- **Multi-Signal Authenticity Assessment**: 6-signal transparent heuristic composite risk index (detector score, duplicate matches, temporal capture delta, Macche geofence feasibility, photographic dimensions).
+- **Durable Asynchronous Job Processing**: PostgreSQL `ai_jobs` queue with `FOR UPDATE SKIP LOCKED` concurrency protection, retries, and standalone worker.
+- **Citizen Advisory UI vs. Admin Telemetry Console**: Plain-language advisory explanations for residents; 4-area telemetry console with immutable human review decision form for administrators.
+
+---
+
+## 📊 Phase 4: Admin Management Dashboard & Interactive Map
 - **Fault Categories**: Comprehensive defect options (`OUTAGE`, `FLICKERING`, `BROKEN_FIXTURE`, `DAY_BURNING`, `EXPOSED_WIRING`, `POLE_DAMAGE`, `OTHER`).
 - **Transactional Evidence Attachment**: Atomically links pre-staged camera & GPS evidence to PostgreSQL report records with row locking (`FOR UPDATE`) and single-use constraints.
 - **Unique Report Codes**: Collision-free, human-readable codes (`SLC-2026-XXXXXX`) generated via PostgreSQL sequence `report_code_seq`.

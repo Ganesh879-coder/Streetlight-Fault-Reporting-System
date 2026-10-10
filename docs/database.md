@@ -146,4 +146,42 @@ Immutable audit log of all report status changes.
 System-wide security and administration action trail.
 - Captures actions, IP addresses, user agents, target entities, and state transition details.
 
+---
+
+## 3. Phase 5 AI Pipeline Additions
+
+### `ai_jobs`
+Durable background job queue for asynchronous AI analysis tracking:
+- `id`: UUID primary key (`gen_random_uuid()`)
+- `report_id`: UUID unique foreign key referencing `reports(id)` ON DELETE CASCADE
+- `status`: Enum `'PENDING'` | `'PROCESSING'` | `'COMPLETED'` | `'PARTIAL'` | `'FAILED'`
+- `attempt_count`: Integer tracking executions (default: 0)
+- `max_attempts`: Integer maximum retries before terminal failure (default: 3)
+- `next_retry_at`: Timestamp for exponential backoff scheduling
+- `locked_at`: Timestamp set when claimed by a worker (auto-expires after 5 minutes)
+- `locked_by`: Worker instance identifier (e.g. `api-inproc-worker` or hostname)
+- `started_at`, `completed_at`: Timestamps for performance auditing
+- `error_category`, `error_message`: Sanitized error diagnostics
+- Concurrency strategy: Protected by `FOR UPDATE SKIP LOCKED` query in PostgreSQL.
+
+### `ai_analysis` (Enhanced in Phase 5)
+Expanded relational and JSONB storage for explainable multi-signal AI results:
+- `report_id`: Unique foreign key referencing `reports(id)`
+- `job_id`: Foreign key referencing `ai_jobs(id)`
+- `visual_findings`: JSONB structured `VisionFinding` (presence, visible categories, observations, severity, limitations, model telemetry).
+- `authenticity_findings`: JSONB structured `AuthenticityFinding` (dedicated detector score, model, state, explanation).
+- `duplicate_findings`: JSONB structured `DuplicateFinding` (exact SHA-256 matches, perceptual dHash candidate matches, spatial distances).
+- `composite_risk_score`: Heuristic numeric score [0.0 - 1.0].
+- `composite_risk_level`: Heuristic risk level (`LOW_RISK`, `MEDIUM_RISK`, `HIGH_RISK`, `INCONCLUSIVE`, `NOT_CONFIGURED`).
+- `summary_resident`: Plain-language explanation for citizen residents.
+- `technical_notes_admin`: Detailed telemetry and diagnostics for municipal staff.
+- `review_state`: Enum `'PENDING'` | `'CONFIRMED'` | `'INCONCLUSIVE'` | `'FURTHER_INSPECTION_REQUIRED'` | `'REJECTED'`.
+- `reviewed_by`: Foreign key referencing `users(id)` of the reviewing administrator.
+- `reviewed_at`: Timestamp of administrator decision.
+- `review_remarks`: Justification or field inspection remarks recorded by administrator.
+
+### `evidence_uploads.phash` & `images.phash`
+- Added 64-bit perceptual hash column (`VARCHAR(64)`) to both tables for spatial and visual similarity matching.
+- Indexed with B-tree index for efficient similarity scanning.
+
 

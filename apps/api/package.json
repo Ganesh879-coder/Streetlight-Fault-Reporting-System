@@ -9,7 +9,8 @@
     "start": "node dist/index.js",
     "migrate": "tsx src/database/migrate.ts",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
-    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts test/reports.test.ts test/admin.test.ts"
+    "worker:ai": "tsx src/services/ai/jobs/worker.ts",
+    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts test/reports.test.ts test/admin.test.ts test/ai.test.ts"
   },
   "dependencies": {
     "@streetlight-care/shared": "*",
@@ -20,9 +21,11 @@
     "express": "^4.21.2",
     "helmet": "^8.0.0",
     "image-size": "^2.0.4",
+    "jpeg-js": "^0.4.4",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "pg": "^8.13.1",
+    "pngjs": "^7.0.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -34,6 +37,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.13.1",
     "@types/pg": "^8.11.11",
+    "@types/pngjs": "^6.0.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
   }

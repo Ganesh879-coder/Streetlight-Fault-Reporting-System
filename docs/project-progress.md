@@ -75,13 +75,22 @@
   - [x] Status updates with mandatory remarks & history logging (`PATCH /api/v1/admin/reports/:id/status` with `status_history`)
   - [x] Before/after repair evidence recording (`POST /api/v1/admin/reports/:id/resolution` and dual photo comparison stack)
 
-- [ ] **Phase 5: Hybrid AI Analysis & Authenticity Risk Pipeline**
-  - [ ] Streetlight presence & fault categorization engine
-  - [ ] Duplicate report & image detection
-  - [ ] Multi-signal authenticity & suspicion scoring
-  - [ ] Plain-language explanations for residents & telemetry for admins
+- [x] **Phase 5: Hybrid AI Analysis & Authenticity Risk Pipeline**
+  - [x] Migration 006: `ai_jobs` durable queue table, `phash` column on `evidence_uploads` & `images`, expanded `ai_analysis` schema
+  - [x] Shared TypeScript contracts & Zod schemas (`IVisionProvider`, `IAuthenticityProvider`, `AiJobRecord`, `VisionFinding`, `DuplicateFinding`, `AuthenticityFinding`, `AuthenticitySignal`, `ReviewAiAnalysisSchema`)
+  - [x] Modular vision provider abstraction (`apps/api/src/services/ai/providers/`) with Mock, OpenAI GPT-4o-mini, and Gemini 1.5 Flash
+  - [x] Strict physical still-photo limitation notice: non-physical electrical defects (outage, flickering) return `NOT_VISUALLY_VERIFIABLE` with explicit explanation
+  - [x] Dedicated authenticity provider abstraction with Mock and Sightengine official `genai` API integration
+  - [x] Exact SHA-256 byte-level duplicate detection and 64-bit perceptual dHash similarity matching within configurable spatial radius (default 250m)
+  - [x] Transparent multi-signal authenticity heuristic index aggregating 6 independent signals without false claims of mathematical forgery proof
+  - [x] Durable PostgreSQL job queue with `FOR UPDATE SKIP LOCKED` concurrency protection, exponential backoff, retry limits, and standalone worker script (`npm run worker:ai`)
+  - [x] Secure API endpoints for resident advisory retrieval, administrative telemetry, rate-limited retries, and human review persistence
+  - [x] Frontend UI integration: Resident plain-language advisory explanation card and Administrator 4-area verification console with decision submission panel
+  - [x] Comprehensive automated test suite: 22 Phase 5 tests in `apps/api/test/ai.test.ts` (100% passing; 88/88 total API tests passing)
+  - [x] Dataset, Model Validation & Evaluation Strategy specification in `docs/ai-validation.md`
 
 - [ ] **Phase 6: End-to-End Verification & Production Readiness**
-  - [ ] Comprehensive test suite
+  - [ ] Comprehensive cross-browser verification
   - [ ] PWA offline capability & service worker caching
   - [ ] Final polishing & VTU project documentation
+

@@ -17,7 +17,8 @@
     "build:web": "npm run build -w apps/web",
     "test": "npm run test --workspaces --if-present",
     "db:migrate": "npm run migrate -w apps/api",
-    "seed:admin": "npm run seed:admin -w apps/api"
+    "seed:admin": "npm run seed:admin -w apps/api",
+    "worker:ai": "npm run worker:ai -w apps/api"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

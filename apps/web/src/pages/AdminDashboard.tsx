@@ -857,6 +857,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                                 </button>
                               )}
                             <button
+                              className="btn-action-sm btn-ai-inspect"
+                              onClick={() => onNavigate('report-detail', rep.id)}
+                              title="Inspect AI findings & authenticity telemetry"
+                              id={`btn-ai-review-${rep.reportCode.toLowerCase()}`}
+                            >
+                              <Sparkles size={13} color="var(--accent-cyan)" />
+                              <span>AI Review</span>
+                            </button>
+                            <button
                               className="btn-action-sm"
                               onClick={() => onNavigate('report-detail', rep.id)}
                               title="Inspect details"

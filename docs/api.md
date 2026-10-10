@@ -152,5 +152,39 @@ All responses adhere to the standard envelope:
     - Appends immutable `status_history` record and emits `audit_logs` entry.
   - **Response**: 200 OK with resolved report object including both initial defect photo and repair verification photo metadata.
 
+---
+
+### AI-Assisted Analysis & Authenticity Telemetry — Phase 5
+
+- `GET /api/v1/reports/:id/ai-analysis`:
+  - **Auth**: Required (Report Owner or `ADMIN`)
+  - **Behavior**: Retrieves advisory AI findings for the specified report. For citizen residents, returns plain-language advisory explanations, physical presence indicators, and the functional electrical verification limitation notice. Never leaks API keys, provider credentials, or unredacted system exceptions.
+  - **Response**: 200 OK with `{ analysis: AiAnalysis, job: AiJobRecord }`.
+
+- `GET /api/v1/admin/reports/:id/ai-analysis`:
+  - **Auth**: Required (`ADMIN` role only)
+  - **Behavior**: Returns full multi-stage AI telemetry for municipal administrators, including:
+    - Visual findings (streetlight presence, visible defects, severity suggestion, factual observations, limitations, provider/model).
+    - Duplicate detection (exact SHA-256 match, candidate report IDs/codes, 64-bit dHash Hamming distances, similarity %, spatial distance).
+    - Authenticity indicators (dedicated synthetic detector score, composite heuristic risk index, 6 independent signals breakdown).
+    - Human administrative review state and reviewer audit details.
+  - **Response**: 200 OK with `{ analysis: AiAnalysis, job: AiJobRecord }`.
+
+- `POST /api/v1/admin/reports/:id/ai-analysis/retry`:
+  - **Auth**: Required (`ADMIN` role only, CSRF-protected)
+  - **Request Body (JSON)**:
+    - `force` (boolean, optional): Bypass retry counter if administrator explicitly overrides.
+    - `reason` (string, max 500, optional): Administrative rationale for re-running analysis.
+  - **Behavior**: Resets `ai_jobs` status to `'PENDING'`, resets attempt counters, and clears previous safe error states so workers can reprocess the private image.
+  - **Response**: 200 OK with re-queued `job` record.
+
+- `POST /api/v1/admin/reports/:id/ai-analysis/review`:
+  - **Auth**: Required (`ADMIN` role only, CSRF-protected)
+  - **Request Body (JSON)**:
+    - `reviewState` (Enum, required): `'CONFIRMED'` | `'INCONCLUSIVE'` | `'FURTHER_INSPECTION_REQUIRED'` | `'REJECTED'`
+    - `remarks` (String, min 3, max 1000, required): Administrative review justification.
+  - **Behavior**: Records the authoritative human decision in `ai_analysis` with `reviewed_by = admin_id`, `reviewed_at = NOW()`, and `review_remarks`. Preserves the report's administrative lifecycle status independently from the AI review determination.
+  - **Response**: 200 OK with updated `analysis` record.
+
 
 

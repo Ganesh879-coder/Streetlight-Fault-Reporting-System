@@ -8,6 +8,11 @@ import {
   adminGetStats,
   adminResolveReport,
 } from '../controllers/reportController.js';
+import {
+  adminGetReportAiAnalysis,
+  adminRetryAiAnalysis,
+  adminReviewAiAnalysis,
+} from '../controllers/aiController.js';
 import { validateOriginCsrf } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -43,6 +48,28 @@ router.post(
   requireRole([UserRole.ADMIN]),
   validateOriginCsrf,
   adminResolveReport
+);
+
+// Phase 5 AI Analysis & Authenticity Telemetry Endpoints
+router.get(
+  '/reports/:id/ai-analysis',
+  requireAuth,
+  requireRole([UserRole.ADMIN]),
+  adminGetReportAiAnalysis
+);
+router.post(
+  '/reports/:id/ai-analysis/retry',
+  requireAuth,
+  requireRole([UserRole.ADMIN]),
+  validateOriginCsrf,
+  adminRetryAiAnalysis
+);
+router.post(
+  '/reports/:id/ai-analysis/review',
+  requireAuth,
+  requireRole([UserRole.ADMIN]),
+  validateOriginCsrf,
+  adminReviewAiAnalysis
 );
 
 export default router;

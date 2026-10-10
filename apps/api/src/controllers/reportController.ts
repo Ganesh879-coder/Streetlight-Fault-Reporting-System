@@ -16,6 +16,7 @@ import {
   getAdminStats,
   ReportError,
 } from '../services/reportService.js';
+import { aiJobQueue } from '../services/ai/jobs/jobQueue.js';
 
 export async function submitReport(req: Request, res: Response, next: NextFunction) {
   try {
@@ -31,6 +32,19 @@ export async function submitReport(req: Request, res: Response, next: NextFuncti
 
     const parsed = CreateReportSchema.parse(req.body);
     const report = await createReport(req.user.id, parsed);
+
+    // Enqueue durable background AI analysis job without blocking HTTP response
+    await aiJobQueue.enqueueJob(report.id);
+    if (process.env.NODE_ENV !== 'test') {
+      setImmediate(async () => {
+        try {
+          const claimed = await aiJobQueue.claimNextJob('api-inproc-worker');
+          if (claimed) await aiJobQueue.processJob(claimed);
+        } catch (_err) {
+          // Safe worker log; job remains in queue
+        }
+      });
+    }
 
     return res.status(201).json({
       success: true,

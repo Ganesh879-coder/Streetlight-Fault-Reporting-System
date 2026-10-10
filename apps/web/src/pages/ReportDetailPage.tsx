@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   UserCheck,
 } from 'lucide-react';
+import { AiAnalysisCard } from '../components/AiAnalysisCard';
 
 interface ReportDetailPageProps {
   reportId: string;
@@ -197,6 +198,13 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
           </div>
         </div>
       )}
+ 
+      {/* AI Assistance & Authenticity Section */}
+      <AiAnalysisCard
+        reportId={report.id}
+        isAdmin={user?.role === 'ADMIN'}
+        onNavigateReport={(targetId) => onNavigate('report-detail', targetId)}
+      />
 
       {/* Main Grid: Evidence on Left, Status Timeline on Right */}
       <div className="detail-grid-layout mt-4">

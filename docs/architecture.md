@@ -116,3 +116,39 @@ In Phase 3, the bridge connecting staged client evidence to verified civic repor
    - Residents are strictly isolated: `GET /api/v1/reports/:id` returns 403 Forbidden if a resident attempts to access another resident's report.
    - Administrators possess authorized role privilege to inspect all reports across Macche and execute permitted status transitions.
 
+---
+
+## 5. Phase 5 Hybrid AI Pipeline Architecture
+
+The AI subsystem operates as a loosely-coupled, asynchronous analysis pipeline designed with strict security, fault isolation, and explainability:
+
+```
+[Citizen Report Submission]
+             │
+             ├──► Returns HTTP 201 Created immediately
+             │
+             ▼
+   [ai_jobs Table Enqueue] (Status: PENDING)
+             │
+             ▼
+[PostgreSQL Job Claiming: FOR UPDATE SKIP LOCKED]
+             │
+             ├─► Vision Analysis: OpenAI GPT-4o-mini / Gemini 1.5 Flash / Mock Provider
+             ├─► Duplicate Detection: SHA-256 exact match + 64-bit dHash (Hamming <= 10)
+             ├─► Synthetic Detector: Sightengine genai API / Mock Authenticity Provider
+             └─► Multi-Signal Heuristic: 6-signal composite risk score calculation
+             │
+             ▼
+ [ai_analysis Table Persistence] (Stores visual, duplicate, & authenticity findings)
+             │
+             ▼
+ [Administrative Human Review] (Admin records authoritative confirmation or flags inspection)
+```
+
+### Key Architectural Invariants:
+1. **Advisory Separation**: AI analysis never directly changes administrative report status or resolves/rejects reports. It informs municipal decisions via structured advisory telemetry.
+2. **Durable Job Processing**: Background jobs survive server restarts, support exponential backoff retries, and recover expired locks without duplicate processing.
+3. **Pure-TypeScript In-Memory Hashing**: The 64-bit difference hash (dHash) is computed using pure JS image parsers (`pngjs`, `jpeg-js`) without requiring native C++ binary dependencies (such as libvips or ImageMagick), ensuring seamless portability across Windows and Linux.
+4. **Zero-Trust Private Vault Retrieval**: Evidence reading reuses the verified private evidence service and never mounts `storage/private/` publicly.
+
+

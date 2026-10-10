@@ -211,3 +211,18 @@ export function isAllowedStatusTransition(current: ReportStatus, next: ReportSta
   return allowed.includes(next);
 }
 
+/**
+ * Phase 5 AI Pipeline Configuration Defaults & Provisional Thresholds
+ * Note: Thresholds are provisional heuristic baselines pending municipal evaluation.
+ */
+export const DEFAULT_AI_CONFIG = {
+  DUPLICATE_RADIUS_METERS: 250,
+  DUPLICATE_PHASH_THRESHOLD: 10, // Hamming distance <= 10 on 64-bit perceptual hash indicates visual similarity
+  PROVISIONAL_AUTHENTICITY_THRESHOLDS: {
+    LOW_RISK_MAX: 0.35,
+    MEDIUM_RISK_MAX: 0.70,
+  },
+  ANALYSIS_TIMEOUT_MS: 15000,
+  MAX_RETRIES: 3,
+};
+
