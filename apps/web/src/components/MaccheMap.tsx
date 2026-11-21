@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import {
   Report,
   ReportStatus,
@@ -46,6 +45,7 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [activeReport, setActiveReport] = useState<Report | null>(null);
+  const [tileError, setTileError] = useState<boolean>(false);
 
   // Initialize Leaflet Map
   useEffect(() => {
@@ -60,12 +60,16 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-    // OpenStreetMap dark/civic styled tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // OpenStreetMap dark/civic styled tiles with error detection
+    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> | Macche Ward Belagavi',
       maxZoom: 19,
-    }).addTo(map);
+    });
+    tileLayer.on('tileerror', () => {
+      setTileError(true);
+    });
+    tileLayer.addTo(map);
 
     // Add Macche Study Area Geofence Boundary Circle
     L.circle([COMMUNITY_INFO.DEFAULT_LATITUDE, COMMUNITY_INFO.DEFAULT_LONGITUDE], {
@@ -82,44 +86,68 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
     markersLayerRef.current = markersLayer;
     mapInstanceRef.current = map;
 
+    // Resizing & layout invalidation handling
+    const resizeTimer = setTimeout(() => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.invalidateSize();
+      }
+    }, 150);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.invalidateSize();
+        }
+      });
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
     return () => {
+      clearTimeout(resizeTimer);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      }
       map.remove();
       mapInstanceRef.current = null;
+      markersLayerRef.current = null;
     };
   }, []);
 
-  // Filter reports
-  const filteredReports = reports.filter((rep) => {
-    if (statusFilter === 'PENDING') {
-      if (
-        rep.status !== ReportStatus.SUBMITTED &&
-        rep.status !== ReportStatus.PENDING_VERIFICATION &&
-        rep.status !== ReportStatus.AI_REVIEW
-      ) {
-        return false;
+  // Filter reports memoized by filter criteria to avoid recreating markers on drawer open/close
+  const filteredReports = useMemo(() => {
+    return reports.filter((rep) => {
+      if (statusFilter === 'PENDING') {
+        if (
+          rep.status !== ReportStatus.SUBMITTED &&
+          rep.status !== ReportStatus.PENDING_VERIFICATION &&
+          rep.status !== ReportStatus.AI_REVIEW
+        ) {
+          return false;
+        }
+      } else if (statusFilter === 'ACTIVE') {
+        if (rep.status !== ReportStatus.VERIFIED && rep.status !== ReportStatus.IN_PROGRESS) {
+          return false;
+        }
+      } else if (statusFilter === 'RESOLVED') {
+        if (rep.status !== ReportStatus.RESOLVED) return false;
+      } else if (statusFilter === 'HAZARD') {
+        if (
+          (rep.category !== FaultCategory.EXPOSED_WIRING &&
+            rep.category !== FaultCategory.POLE_DAMAGE) ||
+          rep.status === ReportStatus.RESOLVED
+        ) {
+          return false;
+        }
       }
-    } else if (statusFilter === 'ACTIVE') {
-      if (rep.status !== ReportStatus.VERIFIED && rep.status !== ReportStatus.IN_PROGRESS) {
-        return false;
-      }
-    } else if (statusFilter === 'RESOLVED') {
-      if (rep.status !== ReportStatus.RESOLVED) return false;
-    } else if (statusFilter === 'HAZARD') {
-      if (
-        (rep.category !== FaultCategory.EXPOSED_WIRING &&
-          rep.category !== FaultCategory.POLE_DAMAGE) ||
-        rep.status === ReportStatus.RESOLVED
-      ) {
-        return false;
-      }
-    }
 
-    if (categoryFilter !== 'ALL' && rep.category !== categoryFilter) {
-      return false;
-    }
+      if (categoryFilter !== 'ALL' && rep.category !== categoryFilter) {
+        return false;
+      }
 
-    return true;
-  });
+      return true;
+    });
+  }, [reports, statusFilter, categoryFilter]);
 
   // Render Markers on Map
   useEffect(() => {
@@ -129,7 +157,20 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
 
     markersLayer.clearLayers();
 
-    filteredReports.forEach((rep) => {
+    // Safely filter reports with valid geographic coordinates
+    const validReports = filteredReports.filter((rep) => {
+      if (!rep || rep.latitude === undefined || rep.longitude === undefined || rep.latitude === null || rep.longitude === null) {
+        return false;
+      }
+      const lat = Number(rep.latitude);
+      const lng = Number(rep.longitude);
+      return !isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    });
+
+    validReports.forEach((rep) => {
+      const lat = Number(rep.latitude);
+      const lng = Number(rep.longitude);
+
       const isCritical =
         (rep.category === FaultCategory.EXPOSED_WIRING ||
           rep.category === FaultCategory.POLE_DAMAGE) &&
@@ -164,7 +205,7 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
         popupAnchor: [0, -36],
       });
 
-      const marker = L.marker([rep.latitude, rep.longitude], { icon: customIcon });
+      const marker = L.marker([lat, lng], { icon: customIcon });
 
       const statusMeta = REPORT_STATUS_LABELS[rep.status] || {
         label: rep.status,
@@ -193,7 +234,7 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
             ? `<div class="popup-img-wrap"><img src="${rep.imageUrl}" class="popup-thumb" alt="Fault photo" /></div>`
             : ''
         }
-        <div class="popup-coords font-mono">${rep.latitude.toFixed(4)}° N, ${rep.longitude.toFixed(4)}° E</div>
+        <div class="popup-coords font-mono">${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E</div>
         <div class="popup-actions-bar">
           <button class="popup-btn popup-btn-inspect" id="map-popup-inspect-${rep.id}">Inspect Details</button>
           <button class="popup-btn popup-btn-status" id="map-popup-update-${rep.id}">Update Status</button>
@@ -241,6 +282,15 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
       (r.category === FaultCategory.EXPOSED_WIRING || r.category === FaultCategory.POLE_DAMAGE) &&
       r.status !== ReportStatus.RESOLVED
   ).length;
+
+  const validFilteredReportsCount = filteredReports.filter((rep) => {
+    if (!rep || rep.latitude === undefined || rep.longitude === undefined || rep.latitude === null || rep.longitude === null) {
+      return false;
+    }
+    const lat = Number(rep.latitude);
+    const lng = Number(rep.longitude);
+    return !isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }).length;
 
   return (
     <div className="macche-map-wrapper">
@@ -315,12 +365,27 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
       </div>
 
       {/* Main Map Box */}
-      <div className="map-view-container" style={{ height }}>
+      <div className="map-view-container" style={{ height, minHeight: '380px' }}>
         <div
           ref={mapContainerRef}
           id="macche-leaflet-map"
-          style={{ width: '100%', height: '100%', borderRadius: 'var(--radius-lg)' }}
+          style={{ width: '100%', height: '100%', minHeight: '380px', borderRadius: 'var(--radius-lg)' }}
         />
+
+        {/* Tile Provider Warning Overlay */}
+        {tileError && (
+          <div className="map-tile-warning-overlay" role="status">
+            <span>Tile network request degraded. Interactive fault markers and Macche geofence active.</span>
+          </div>
+        )}
+
+        {/* Empty Markers State Overlay */}
+        {validFilteredReportsCount === 0 && (
+          <div className="map-empty-overlay" id="map-empty-reports-notice">
+            <MapPin size={16} color="var(--accent-cyan)" />
+            <span>No reports with valid GPS coordinates match this filter. Base ward map active.</span>
+          </div>
+        )}
 
         {/* Selected Pin Side Drawer */}
         {activeReport && (
@@ -366,7 +431,7 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
                 </div>
               )}
               <div className="drawer-coords font-mono text-xs mt-2">
-                {activeReport.latitude.toFixed(6)}° N, {activeReport.longitude.toFixed(6)}° E
+                {Number(activeReport.latitude).toFixed(6)}° N, {Number(activeReport.longitude).toFixed(6)}° E
               </div>
             </div>
             <div className="drawer-actions mt-3 flex-between">

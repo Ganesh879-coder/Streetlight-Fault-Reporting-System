@@ -3183,9 +3183,61 @@ h1, h2, h3, h4, h5, h6 {
 .map-view-container {
   position: relative;
   width: 100%;
+  min-height: 380px;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.map-empty-overlay {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-accent);
+  padding: 8px 18px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  z-index: 1000;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  text-align: center;
+  max-width: calc(100% - 32px);
+  width: max-content;
+}
+
+.map-tile-warning-overlay {
+  position: absolute;
+  bottom: 24px;
+  left: 12px;
+  background: rgba(245, 158, 11, 0.92);
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 0.74rem;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  z-index: 1000;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  max-width: 80%;
+}
+
+.map-page-container {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@media (max-width: 768px) {
+  .map-view-container {
+    min-height: 350px;
+  }
+  .macche-map-wrapper {
+    padding: 12px;
+  }
 }
 
 /* Custom DivIcon Marker Styling */

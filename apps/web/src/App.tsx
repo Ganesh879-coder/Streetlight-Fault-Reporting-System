@@ -12,7 +12,8 @@ import { CapturePage } from './pages/CapturePage';
 import { NewReportPage } from './pages/NewReportPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
-import { Map, ShieldAlert, WifiOff } from 'lucide-react';
+import { MapPage } from './pages/MapPage';
+import { ShieldAlert, WifiOff } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -137,16 +138,7 @@ const AppContent: React.FC = () => {
         );
 
       case 'map':
-        return (
-          <div className="placeholder-screen">
-            <Map size={48} color="var(--accent-cyan)" style={{ marginBottom: 16 }} />
-            <h2>Macche, Belagavi Streetlight Map</h2>
-            <p style={{ color: 'var(--text-secondary)', marginTop: 8, maxWidth: 500, margin: '8px auto 20px' }}>
-              Phase 4 module: Interactive Leaflet geospatial map displaying real-time cluster pins, fault severity heatmaps, and field technician dispatch routes.
-            </p>
-            <button className="btn-secondary" onClick={() => handleNavigate('home')}>← Back to Overview</button>
-          </div>
-        );
+        return <MapPage onNavigate={handleNavigate} />;
 
       default:
         return <HomePage onNavigate={handleNavigate} />;
