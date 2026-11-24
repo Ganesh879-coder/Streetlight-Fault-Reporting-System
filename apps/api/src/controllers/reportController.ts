@@ -9,6 +9,7 @@ import {
 import {
   createReport,
   getMyReports,
+  getResidentStats,
   getReportById,
   getAllReportsAdmin,
   updateReportStatusAdmin,
@@ -85,6 +86,29 @@ export async function listMyReports(req: Request, res: Response, next: NextFunct
     return res.status(200).json({
       success: true,
       data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getResidentDashboardStats(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHENTICATED',
+          message: 'Authentication required to retrieve dashboard statistics.',
+        },
+      });
+    }
+
+    const stats = await getResidentStats(req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      data: { stats },
     });
   } catch (error) {
     next(error);

@@ -19,6 +19,7 @@ const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>('home');
   const [stagedEvidence, setStagedEvidence] = useState<EvidenceUpload | null>(null);
+  const [selectedPoleId, setSelectedPoleId] = useState<string | undefined>(undefined);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
@@ -48,8 +49,12 @@ const AppContent: React.FC = () => {
   }, [isAuthenticated, user, currentTab, isLoading]);
 
   const handleNavigate = (tab: string, param?: any) => {
-    if (tab === 'new-report' && param) {
-      setStagedEvidence(param);
+    if (tab === 'new-report') {
+      if (typeof param === 'string') {
+        setSelectedPoleId(param);
+      } else if (param && typeof param === 'object' && 'id' in param) {
+        setStagedEvidence(param);
+      }
     } else if (tab === 'report-detail' && param) {
       setSelectedReportId(param);
     }
@@ -113,6 +118,7 @@ const AppContent: React.FC = () => {
         return (
           <NewReportPage
             stagedEvidence={stagedEvidence}
+            initialStreetlightId={selectedPoleId}
             onNavigate={handleNavigate}
           />
         );

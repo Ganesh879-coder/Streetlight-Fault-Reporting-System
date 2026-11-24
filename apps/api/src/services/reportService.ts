@@ -8,6 +8,8 @@ import {
   ResolveReportInput,
   AdminStats,
   AdminReportsFilter,
+  ResidentStats,
+  NotificationType,
   User,
   UserRole,
   isAllowedStatusTransition,
@@ -15,6 +17,7 @@ import {
   detectBelagaviLocality,
 } from '@streetlight-care/shared';
 import { findNearestStreetlight } from './streetlightService.js';
+import { createNotification } from './notificationService.js';
 
 export class ReportError extends Error {
   statusCode: number;
@@ -235,6 +238,18 @@ export async function createReport(userId: string, input: CreateReportInput): Pr
 
     await client.query('COMMIT');
 
+    try {
+      await createNotification(
+        userId,
+        newReport.id,
+        'Complaint Submitted',
+        `Complaint #${reportCode} has been submitted successfully and is queued for verification.`,
+        'SUBMITTED'
+      );
+    } catch (_e) {
+      // Non-blocking notification
+    }
+
     const formatted = formatReportRow(newReport);
     formatted.sha256Hash = evidence.sha256_hash;
     formatted.statusHistory = [
@@ -371,10 +386,10 @@ export async function getReportById(reportId: string, currentUser: User): Promis
     const streamUrl = evidenceId
       ? `/api/v1/evidence/${evidenceId}/image`
       : img.image_type === 'INITIAL_REPORT' && row.evidence_id
-      ? `/api/v1/evidence/${row.evidence_id}/image`
-      : row.repair_evidence_id
-      ? `/api/v1/evidence/${row.repair_evidence_id}/image`
-      : `/api/v1/evidence/${row.evidence_id}/image`;
+        ? `/api/v1/evidence/${row.evidence_id}/image`
+        : row.repair_evidence_id
+          ? `/api/v1/evidence/${row.repair_evidence_id}/image`
+          : `/api/v1/evidence/${row.evidence_id}/image`;
 
     return {
       id: img.id,
@@ -681,6 +696,34 @@ export async function updateReportStatusAdmin(
 
     await client.query('COMMIT');
 
+    try {
+      let notifTitle = 'Complaint Status Updated';
+      let notifType: NotificationType = 'SYSTEM';
+      if (newStatus === ReportStatus.VERIFIED) {
+        notifTitle = 'Complaint Verified';
+        notifType = 'VERIFIED';
+      } else if (newStatus === ReportStatus.IN_PROGRESS) {
+        notifTitle = 'Maintenance Assigned';
+        notifType = 'IN_PROGRESS';
+      } else if (newStatus === ReportStatus.REJECTED) {
+        notifTitle = 'Complaint Rejected';
+        notifType = 'REJECTED';
+      } else if (newStatus === ReportStatus.DUPLICATE) {
+        notifTitle = 'Complaint Marked Duplicate';
+        notifType = 'DUPLICATE';
+      }
+
+      await createNotification(
+        currentReport.user_id,
+        reportId,
+        notifTitle,
+        `Complaint #${currentReport.report_code}: ${input.remarks.trim()}`,
+        notifType
+      );
+    } catch (_e) {
+      // Non-blocking notification
+    }
+
     // Fetch refreshed report with complete history
     return await getReportById(reportId, adminUser);
   } catch (error) {
@@ -830,6 +873,18 @@ export async function resolveReportAdmin(
 
     await client.query('COMMIT');
 
+    try {
+      await createNotification(
+        currentReport.user_id,
+        reportId,
+        'Streetlight Repaired & Resolved',
+        `Complaint #${currentReport.report_code} has been resolved: ${input.remarks.trim()}`,
+        'RESOLVED'
+      );
+    } catch (_e) {
+      // Non-blocking notification
+    }
+
     // Return complete updated report
     return await getReportById(reportId, adminUser);
   } catch (error) {
@@ -838,4 +893,42 @@ export async function resolveReportAdmin(
   } finally {
     client.release();
   }
+}
+
+/**
+ * Retrieves dashboard counters and recent complaint telemetry for a resident
+ */
+export async function getResidentStats(userId: string): Promise<ResidentStats> {
+  const countsRes = await pool.query(
+    `SELECT
+       COUNT(*)::int as total,
+       COUNT(*) FILTER (WHERE status IN ('SUBMITTED', 'PENDING_VERIFICATION', 'AI_REVIEW', 'NEEDS_MORE_INFORMATION'))::int as pending,
+       COUNT(*) FILTER (WHERE status IN ('VERIFIED', 'IN_PROGRESS'))::int as in_progress,
+       COUNT(*) FILTER (WHERE status = 'RESOLVED')::int as solved
+     FROM reports
+     WHERE user_id = $1`,
+    [userId]
+  );
+
+  const counts = countsRes.rows[0] || { total: 0, pending: 0, in_progress: 0, solved: 0 };
+
+  const recentRes = await pool.query(
+    `SELECT r.*, e.sha256_hash
+     FROM reports r
+     LEFT JOIN evidence_uploads e ON r.evidence_id = e.id
+     WHERE r.user_id = $1
+     ORDER BY r.created_at DESC
+     LIMIT 5`,
+    [userId]
+  );
+
+  const recentReports = recentRes.rows.map(formatReportRow);
+
+  return {
+    totalSubmitted: counts.total || 0,
+    pendingCount: counts.pending || 0,
+    inProgressCount: counts.in_progress || 0,
+    solvedCount: counts.solved || 0,
+    recentReports,
+  };
 }

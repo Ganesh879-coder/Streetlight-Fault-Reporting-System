@@ -2,11 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import {
   RegisterUserSchema,
   LoginUserSchema,
+  UpdateProfileSchema,
 } from '@streetlight-care/shared';
 import {
   registerResident,
   loginUser,
   logoutUser,
+  updateProfile,
   AuthError,
 } from '../services/authService.js';
 import { clearRateLimit } from '../middleware/rateLimiter.js';
@@ -117,4 +119,32 @@ export async function me(req: Request, res: Response) {
       user: req.user,
     },
   });
+}
+
+export async function updateProfileHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' },
+      });
+    }
+
+    const input = UpdateProfileSchema.parse(req.body);
+    const updatedUser = await updateProfile(req.user.id, input);
+
+    return res.status(200).json({
+      success: true,
+      data: { user: updatedUser },
+      message: 'Profile updated successfully.',
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return res.status(error.statusCode).json({
+        success: false,
+        error: { code: error.code, message: error.message },
+      });
+    }
+    next(error);
+  }
 }

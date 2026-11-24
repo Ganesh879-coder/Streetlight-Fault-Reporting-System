@@ -5,6 +5,7 @@ import adminRouter from './admin.js';
 import evidenceRouter from './evidence.js';
 import reportsRouter from './reports.js';
 import streetlightRouter from './streetlightRoutes.js';
+import notificationRouter from './notificationRoutes.js';
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.use('/admin', adminRouter);
 router.use('/evidence', evidenceRouter);
 router.use('/reports', reportsRouter);
 router.use('/streetlights', streetlightRouter);
+router.use('/notifications', notificationRouter);
 
 export default router;

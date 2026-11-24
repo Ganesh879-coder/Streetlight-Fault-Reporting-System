@@ -191,6 +191,7 @@ export const MapPage: React.FC<MapPageProps> = ({ onNavigate }) => {
       <MaccheMap
         reports={reports}
         onSelectReport={(rep) => onNavigate('report-detail', rep.id)}
+        onReportFault={(pole) => onNavigate('new-report', pole.id)}
         height="580px"
       />
     </div>

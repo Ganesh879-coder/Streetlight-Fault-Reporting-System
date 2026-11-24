@@ -228,3 +228,51 @@ export async function getCurrentUser(userId: string, sessionId: string): Promise
     updatedAt: row.updated_at.toISOString(),
   };
 }
+
+/**
+ * Updates an authenticated user's profile details and optional password
+ */
+export async function updateProfile(
+  userId: string,
+  input: { fullName?: string; phone?: string; currentPassword?: string; newPassword?: string }
+): Promise<User> {
+  const userRes = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
+  if (userRes.rows.length === 0) {
+    throw new AuthError('User account not found', 404, 'USER_NOT_FOUND');
+  }
+  const user = userRes.rows[0];
+
+  // If changing password, verify current password first
+  if (input.newPassword) {
+    if (!input.currentPassword) {
+      throw new AuthError('Current password is required to set a new password', 400, 'PASSWORD_REQUIRED');
+    }
+    const isValid = await verifyPassword(input.currentPassword, user.password_hash);
+    if (!isValid) {
+      throw new AuthError('Current password is incorrect', 401, 'INVALID_CREDENTIALS');
+    }
+    const newHash = await hashPassword(input.newPassword);
+    await pool.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [newHash, userId]);
+  }
+
+  // Update fullName and phone if provided
+  const fullName = input.fullName !== undefined ? input.fullName.trim() : user.full_name;
+  const phone = input.phone !== undefined ? (input.phone ? input.phone.trim() : null) : user.phone;
+
+  const updateRes = await pool.query(
+    'UPDATE users SET full_name = $1, phone = $2, updated_at = NOW() WHERE id = $3 RETURNING *',
+    [fullName, phone, userId]
+  );
+  const row = updateRes.rows[0];
+
+  return {
+    id: row.id,
+    email: row.email,
+    fullName: row.full_name,
+    phone: row.phone || undefined,
+    role: row.role as UserRole,
+    isActive: row.is_active,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+  };
+}

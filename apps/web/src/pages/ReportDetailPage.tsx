@@ -272,6 +272,17 @@ export const ReportDetailPage: React.FC<ReportDetailPageProps> = ({
             </div>
           )}
 
+          {/* Linked Streetlight Asset info if present */}
+          {report.streetlightId && (
+            <div className="linked-pole-box mt-3 p-3 bg-card-subtle rounded-md">
+              <span className="text-xs text-muted block mb-1">LINKED STREETLIGHT ASSET</span>
+              <div className="flex-between">
+                <span className="font-mono text-cyan font-bold">Pole ID: {report.streetlightId.substring(0, 8)}</span>
+                <span className="text-xs text-muted">{report.wardVillage || 'Belagavi City'}</span>
+              </div>
+            </div>
+          )}
+
           {/* Coordinates block */}
           <div className="coords-detail-box mt-3">
             <div className="coord-line flex-between">

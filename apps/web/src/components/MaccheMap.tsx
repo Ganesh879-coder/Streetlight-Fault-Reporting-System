@@ -34,6 +34,7 @@ interface MaccheMapProps {
   onSelectReport?: (report: Report | any) => void;
   onUpdateStatus?: (report: Report | any) => void;
   onResolveReport?: (report: Report | any) => void;
+  onReportFault?: (streetlight: Streetlight) => void;
   height?: string;
   initialCenter?: [number, number];
   initialZoom?: number;
@@ -49,6 +50,7 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
   onSelectReport,
   onUpdateStatus,
   onResolveReport,
+  onReportFault,
   height = '620px',
   initialCenter = DEFAULT_MAP_CENTER,
   initialZoom = 13.5,
@@ -377,17 +379,16 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
     const iconHtml = `
       <div class="marker-pin-wrapper ${isCritical ? 'marker-critical-pulse' : ''}" id="marker-${sl.poleNumber}">
         <div class="marker-bubble" style="background-color: ${statusMeta.hexColor}; border-color: #ffffff;">
-          <span class="marker-symbol">${
-            sl.status === StreetlightStatus.SOLVED
-              ? '✓'
-              : sl.status === StreetlightStatus.IN_PROGRESS
-              ? '⚡'
-              : sl.status === StreetlightStatus.FAULT_REPORTED
-              ? '!'
-              : sl.status === StreetlightStatus.PENDING
+          <span class="marker-symbol">${sl.status === StreetlightStatus.SOLVED
+        ? '✓'
+        : sl.status === StreetlightStatus.IN_PROGRESS
+          ? '⚡'
+          : sl.status === StreetlightStatus.FAULT_REPORTED
+            ? '!'
+            : sl.status === StreetlightStatus.PENDING
               ? '⏳'
               : '•'
-          }</span>
+      }</span>
         </div>
         <div class="marker-tail" style="border-top-color: ${statusMeta.hexColor};"></div>
       </div>
@@ -415,10 +416,9 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
       <div class="popup-location-row" style="font-size: 0.8rem; margin: 4px 0; color: #e2e8f0;">
         📍 <strong>${sl.locality}${sl.wardNumber ? ` (Ward ${sl.wardNumber})` : ''}</strong>
       </div>
-      ${
-        sl.addressText
-          ? `<div class="popup-landmark" style="font-size: 0.76rem; color: var(--text-secondary); margin-bottom: 6px;">${sl.addressText}</div>`
-          : ''
+      ${sl.addressText
+        ? `<div class="popup-landmark" style="font-size: 0.76rem; color: var(--text-secondary); margin-bottom: 6px;">${sl.addressText}</div>`
+        : ''
       }
       <div class="popup-details-table" style="font-size: 0.75rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px; margin-top: 4px;">
         <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
@@ -485,10 +485,10 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
     const pinColor = isCritical
       ? '#ef4444'
       : isResolved
-      ? '#10b981'
-      : isInProgress
-      ? '#3b82f6'
-      : '#0ea5e9';
+        ? '#10b981'
+        : isInProgress
+          ? '#3b82f6'
+          : '#0ea5e9';
 
     const customIcon = L.divIcon({
       className: 'custom-map-marker',
@@ -549,15 +549,15 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
 
   const criticalCount = isReportMode
     ? validReports.filter(
-        (r) =>
-          (r.category === FaultCategory.EXPOSED_WIRING || r.category === FaultCategory.POLE_DAMAGE) &&
-          r.status !== ReportStatus.RESOLVED
-      ).length
+      (r) =>
+        (r.category === FaultCategory.EXPOSED_WIRING || r.category === FaultCategory.POLE_DAMAGE) &&
+        r.status !== ReportStatus.RESOLVED
+    ).length
     : streetlights.filter(
-        (s) =>
-          (s.faultCategory === FaultCategory.EXPOSED_WIRING || s.faultCategory === FaultCategory.POLE_DAMAGE) &&
-          s.status !== StreetlightStatus.SOLVED
-      ).length;
+      (s) =>
+        (s.faultCategory === FaultCategory.EXPOSED_WIRING || s.faultCategory === FaultCategory.POLE_DAMAGE) &&
+        s.status !== StreetlightStatus.SOLVED
+    ).length;
 
   return (
     <div className="macche-map-wrapper">
@@ -845,7 +845,7 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
               </div>
             </div>
 
-            <div className="drawer-actions mt-3 flex-between">
+            <div className="drawer-actions mt-3 flex-between flex-wrap gap-2">
               {activeStreetlight.activeReportId ? (
                 <button
                   className="btn-action-sm flex-center gap-1"
@@ -860,6 +860,21 @@ export const MaccheMap: React.FC<MaccheMapProps> = ({
                 </button>
               ) : (
                 <span className="text-xs text-muted">No active complaint</span>
+              )}
+
+              {onReportFault && (
+                <button
+                  className="btn-action-sm flex-center gap-1"
+                  style={{ color: 'var(--accent-amber)', borderColor: 'rgba(245, 158, 11, 0.4)' }}
+                  onClick={() => {
+                    onReportFault(activeStreetlight);
+                  }}
+                  id="btn-report-fault-on-pole"
+                  title="Report a fault directly on this streetlight"
+                >
+                  <Zap size={12} />
+                  <span>Report Fault</span>
+                </button>
               )}
 
               {onUpdateStatus && activeStreetlight.activeReportId && (
