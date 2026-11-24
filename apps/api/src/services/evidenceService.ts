@@ -10,7 +10,7 @@ import {
   EvidenceUpload,
   EvidenceStatus,
   CreateEvidenceInput,
-  isWithinMaccheStudyArea,
+  isWithinCityBoundary,
 } from '@streetlight-care/shared';
 
 export class EvidenceError extends Error {
@@ -36,8 +36,8 @@ export async function createEvidence(
     throw new EvidenceError(validation.error || 'Invalid image file', 400, 'INVALID_IMAGE');
   }
 
-  // 2. Compute study-area geofence distance
-  const geoEvaluation = isWithinMaccheStudyArea(geo.latitude, geo.longitude);
+  // 2. Compute city boundary geofence distance
+  const geoEvaluation = isWithinCityBoundary(geo.latitude, geo.longitude);
 
   // 3. Generate secure random UUID storage filename (never trust client filename)
   const storageFilename = `${crypto.randomUUID()}.${validation.detectedExtension}`;

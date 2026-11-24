@@ -12,7 +12,9 @@ import {
   UserRole,
   isAllowedStatusTransition,
   ALLOWED_STATUS_TRANSITIONS,
+  detectBelagaviLocality,
 } from '@streetlight-care/shared';
+import { findNearestStreetlight } from './streetlightService.js';
 
 export class ReportError extends Error {
   statusCode: number;
@@ -44,6 +46,8 @@ function formatReportRow(row: any): Report {
     addressText: row.address_text || undefined,
     wardVillage: row.ward_village || 'Macche, Belagavi',
     evidenceId: row.evidence_id || undefined,
+    streetlightId: row.streetlight_id || undefined,
+    streetlightPoleNumber: row.streetlight_pole_number || undefined,
     imageUrl: row.evidence_id ? `/api/v1/evidence/${row.evidence_id}/image` : undefined,
     sha256Hash: row.sha256_hash || undefined,
     repairEvidenceId: row.repair_evidence_id || undefined,
@@ -131,14 +135,24 @@ export async function createReport(userId: string, input: CreateReportInput): Pr
     const latitude = evidence.latitude;
     const longitude = evidence.longitude;
     const gpsAccuracy = evidence.gps_accuracy_meters;
-    const wardVillage = 'Macche, Belagavi';
+    const wardVillage = detectBelagaviLocality(parseFloat(latitude), parseFloat(longitude));
+
+    // Determine streetlight linkage: explicit confirmation or unambiguous nearest registered within 75m
+    let linkedStreetlightId: string | null = input.streetlightId || null;
+    if (!linkedStreetlightId) {
+      const nearest = await findNearestStreetlight(parseFloat(latitude), parseFloat(longitude), 75);
+      // Auto-link only when unambiguous; if multiple candidate poles are within close range, require manual confirmation
+      if (nearest && !nearest.isAmbiguous) {
+        linkedStreetlightId = nearest.id;
+      }
+    }
 
     // 7. Insert report record
     const insertReportQuery = `
       INSERT INTO reports (
         report_code, user_id, category, description, status,
-        latitude, longitude, gps_accuracy_meters, address_text, ward_village, evidence_id
-      ) VALUES ($1, $2, $3, $4, 'SUBMITTED', $5, $6, $7, $8, $9, $10)
+        latitude, longitude, gps_accuracy_meters, address_text, ward_village, evidence_id, streetlight_id
+      ) VALUES ($1, $2, $3, $4, 'SUBMITTED', $5, $6, $7, $8, $9, $10, $11)
       RETURNING *;
     `;
     const reportRes = await client.query(insertReportQuery, [
@@ -152,6 +166,7 @@ export async function createReport(userId: string, input: CreateReportInput): Pr
       input.addressText?.trim() || null,
       wardVillage,
       evidence.id,
+      linkedStreetlightId,
     ]);
     const newReport = reportRes.rows[0];
 

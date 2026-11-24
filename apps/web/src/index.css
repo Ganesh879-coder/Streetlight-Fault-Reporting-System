@@ -3170,7 +3170,8 @@ h1, h2, h3, h4, h5, h6 {
   color: #ffffff;
 }
 
-.map-category-select {
+.map-category-select,
+.map-locality-select {
   padding: 6px 12px;
   font-size: 0.8rem;
   background: rgba(15, 23, 42, 0.9);
@@ -3368,6 +3369,83 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 0.7rem;
   color: var(--text-muted);
   margin-bottom: 8px;
+}
+
+/* Citywide Streetlight Map Dashboard Counters */
+.streetlight-counters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.stat-card-compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.stat-card-compact:hover {
+  border-color: var(--border-accent);
+  transform: translateY(-1px);
+}
+
+.stat-card-compact .stat-card-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-card-compact .stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.stat-card-compact .stat-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Cluster Markers */
+.custom-cluster-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+.cluster-bubble {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  transition: transform 0.2s ease;
+}
+
+.cluster-bubble:hover {
+  transform: scale(1.15);
+}
+
+.filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
 }
 
 .popup-actions-bar {

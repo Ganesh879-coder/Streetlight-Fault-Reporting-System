@@ -10,7 +10,7 @@
     "migrate": "tsx src/database/migrate.ts",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
     "worker:ai": "tsx src/services/ai/jobs/worker.ts",
-    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts test/reports.test.ts test/admin.test.ts test/ai.test.ts"
+    "test": "tsx --test --test-concurrency=1 test/app.test.ts test/auth.test.ts test/evidence.test.ts test/reports.test.ts test/admin.test.ts test/ai.test.ts test/streetlights.test.ts"
   },
   "dependencies": {
     "@streetlight-care/shared": "*",

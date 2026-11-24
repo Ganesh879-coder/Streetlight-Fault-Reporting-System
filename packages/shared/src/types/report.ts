@@ -56,6 +56,8 @@ export interface Report {
   addressText?: string;
   wardVillage: string;
   evidenceId?: string;
+  streetlightId?: string;
+  streetlightPoleNumber?: string;
   imageUrl?: string;
   sha256Hash?: string;
   repairEvidenceId?: string;
@@ -86,6 +88,7 @@ export const CreateReportSchema = z.object({
   category: FaultCategorySchema,
   description: z.string().min(5, 'Please provide at least 5 characters describing the fault').max(1000),
   evidenceId: z.string().uuid('A valid staged evidence ID is required').optional(),
+  streetlightId: z.string().uuid().optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   gpsAccuracyMeters: z.number().positive().optional(),

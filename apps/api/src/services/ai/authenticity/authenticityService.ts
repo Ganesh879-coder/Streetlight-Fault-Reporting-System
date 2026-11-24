@@ -5,7 +5,7 @@ import {
   AuthenticityDetectorState,
   RiskLevel,
   DEFAULT_AI_CONFIG,
-  isWithinMaccheStudyArea,
+  isWithinCityBoundary,
 } from '@streetlight-care/shared';
 import { AiConfig, getAiConfig } from '../aiConfig.js';
 import { IAuthenticityProvider } from '../providers/types.js';
@@ -199,27 +199,28 @@ export class AuthenticityService {
       });
     }
 
-    // Signal 5: GPS Accuracy & Macche Geofence Verification
+    // Signal 5: GPS Accuracy & Belagavi City Geofence Verification
     if (context.latitude !== null && context.longitude !== null) {
-      const geofence = isWithinMaccheStudyArea(context.latitude, context.longitude);
+      const geofence = isWithinCityBoundary(context.latitude, context.longitude);
       const accuracy = context.gpsAccuracyMeters || 10;
+      const localityDesc = geofence.closestLocality ? `${geofence.closestLocality.name}, Belagavi` : 'Belagavi City';
 
       if (!geofence.isInside) {
         signals.push({
           signalName: 'Geographic Study Area Alignment',
-          observedValue: `${geofence.distanceKm.toFixed(1)} km from Macche center`,
+          observedValue: `${geofence.distanceKm.toFixed(1)} km from city center`,
           passed: false,
           score: 0.45,
-          explanation: `Report coordinates are outside the 15 km Macche municipal study perimeter. This indicates a location discrepancy, not proof of image fraud.`,
+          explanation: `Report coordinates are outside the Belagavi municipal perimeter. This indicates a location discrepancy, not proof of image fraud.`,
           state: 'EVALUATED',
         });
       } else {
         signals.push({
           signalName: 'Geographic Study Area Alignment',
-          observedValue: `${geofence.distanceKm.toFixed(1)} km from Macche center (Accuracy: ±${Math.round(accuracy)}m)`,
+          observedValue: `${geofence.distanceKm.toFixed(1)} km from center [${localityDesc}] (Accuracy: ±${Math.round(accuracy)}m)`,
           passed: true,
           score: 0.05,
-          explanation: 'Coordinates fall accurately within the designated Macche, Belagavi study perimeter.',
+          explanation: 'Coordinates fall accurately within the designated Belagavi municipal boundary.',
           state: 'EVALUATED',
         });
       }

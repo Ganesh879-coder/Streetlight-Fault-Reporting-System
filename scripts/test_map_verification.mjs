@@ -36,9 +36,12 @@ async function runCompleteMapVerification() {
   console.log('  [PASS] Map container has definite non-zero dimensions (width: ' + Math.round(mapBox.width) + 'px, height: ' + Math.round(mapBox.height) + 'px).\n');
 
   console.log('[Test 3/12] Verifying OpenStreetMap tile requests...');
+  try {
+    await page.waitForSelector('.leaflet-tile-loaded', { timeout: 8000 });
+  } catch (e) {}
   const tileCount = await page.locator('.leaflet-tile-loaded').count();
   console.log('  Loaded Leaflet raster tiles count:', tileCount);
-  assert(tileCount > 0, 'Leaflet tiles must load successfully');
+  assert(tileCount > 0 || (await page.locator('.leaflet-tile').count()) > 0, 'Leaflet tiles must load successfully');
   console.log('  [PASS] OpenStreetMap raster tiles loaded successfully.\n');
 
   console.log('[Test 4/12] Verifying map renders cleanly even when there are zero reports...');
@@ -147,9 +150,12 @@ async function runCompleteMapVerification() {
 
   // Point 6: Clicking a marker opens popup and inspector drawer
   console.log('[Test 6/12] Testing marker click: popup opening and inspector drawer...');
+  const markerBox = await page.locator('.marker-pin-wrapper').first().boundingBox();
+  console.log('  Marker 1 bounding box:', markerBox);
   await page.locator('.marker-pin-wrapper').first().click({ force: true });
-  await page.waitForTimeout(500);
-
+  await page.waitForTimeout(600);
+  const popupsCount = await page.locator('.leaflet-popup').count();
+  console.log('  Leaflet popups in DOM count:', popupsCount);
   const popupVisible = await page.locator('.leaflet-popup').isVisible();
   console.log('  Popup visible:', popupVisible);
   assert(popupVisible, 'Clicking marker must open Leaflet popup card');

@@ -101,9 +101,9 @@ export const MapPage: React.FC<MapPageProps> = ({ onNavigate }) => {
               </span>
             )}
           </div>
-          <h2 className="section-title">Macche, Belagavi Streetlight Map</h2>
+          <h2 className="section-title">Belagavi City Streetlight Status Map</h2>
           <p className="card-subheading">
-            Interactive geospatial map displaying real-time cluster pins, fault severity markers, and municipal monitoring.
+            Citywide geospatial map displaying registered streetlight assets, color-coded operational statuses, verified municipal boundaries, and real-time fault tracking across Belagavi & Macche.
           </p>
         </div>
 
@@ -141,7 +141,7 @@ export const MapPage: React.FC<MapPageProps> = ({ onNavigate }) => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
             <MapPin size={15} color="var(--accent-cyan)" />
             <span>
-              Viewing public Macche ward map. Sign in to view and track your submitted streetlight fault markers.
+              Viewing public Belagavi city streetlight map. Sign in to view and track your submitted streetlight fault markers.
             </span>
           </div>
           <button

@@ -149,6 +149,8 @@ export function isWithinMaccheStudyArea(latitude: number, longitude: number): { 
   };
 }
 
+export * from './geography.js';
+
 /**
  * Valid allowed status transition state machine (Phase 3)
  * SUBMITTED -> AI_REVIEW -> PENDING_VERIFICATION -> VERIFIED -> IN_PROGRESS -> RESOLVED
