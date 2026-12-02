@@ -26,6 +26,9 @@ logs/
 storage/private/*
 !storage/private/.gitkeep
 .tools/
+*.dump
+*.sql.bak
+database_schema_backup_phase4.sql
 
 # IDE & OS
 .vscode/

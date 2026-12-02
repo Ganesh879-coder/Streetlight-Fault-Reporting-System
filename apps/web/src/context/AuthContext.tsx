@@ -83,17 +83,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify(input),
       });
 
-      const json = await res.json();
+      let json: any;
+      try {
+        json = await res.json();
+      } catch {
+        throw new Error(`Server returned ${res.status}: Unable to parse response.`);
+      }
 
       if (!res.ok) {
-        throw new Error(json.error?.message || 'Registration failed.');
+        const detailedError =
+          json.error?.details?.[0]?.message ||
+          json.error?.message ||
+          'Registration failed.';
+        throw new Error(detailedError);
       }
 
       setUser(json.data.user);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Registration failed';
+    } catch (err: any) {
+      const message =
+        err.name === 'TypeError' && err.message?.includes('fetch')
+          ? 'Unable to connect to server. Please ensure backend service is running.'
+          : err instanceof Error
+          ? err.message
+          : 'Registration failed';
       setError(message);
-      throw err;
+      throw new Error(message);
     } finally {
       setIsLoading(false);
     }

@@ -1,57 +1,33 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import React, { useState, useEffect } from 'react';
 import {
   Report,
   ReportStatus,
-  FaultCategory,
-  AdminStats,
-  FAULT_CATEGORY_LABELS,
-  REPORT_STATUS_LABELS,
-  ALLOWED_STATUS_TRANSITIONS,
-  isAllowedStatusTransition,
+  AdminComprehensiveStats,
 } from '@streetlight-care/shared';
-import {
-  ShieldAlert,
-  MapPin,
-  CheckCircle2,
-  AlertTriangle,
-  Activity,
-  Layers,
-  LogOut,
-  Sparkles,
-  RefreshCw,
-  Edit3,
-  ExternalLink,
-  Send,
-  X,
-  Camera,
-  Check,
-  Search,
-  Filter,
-  BarChart2,
-  Clock,
-  Wrench,
-  CheckCheck,
-} from 'lucide-react';
+import { AdminLayout, AdminSection } from '../components/admin/AdminLayout';
+import { AdminOverviewTab } from '../components/admin/AdminOverviewTab';
+import { AdminComplaintsTab } from '../components/admin/AdminComplaintsTab';
+import { AdminAiVerificationTab } from '../components/admin/AdminAiVerificationTab';
+import { AdminMaintenanceTab } from '../components/admin/AdminMaintenanceTab';
+import { AdminResidentsTab } from '../components/admin/AdminResidentsTab';
+import { AdminAnalyticsTab } from '../components/admin/AdminAnalyticsTab';
+import { AdminAuditLogsTab } from '../components/admin/AdminAuditLogsTab';
+import { AdminStreetlightsTab } from '../components/admin/AdminStreetlightsTab';
 import { MaccheMap } from '../components/MaccheMap';
+import { X } from 'lucide-react';
 
 interface AdminDashboardProps {
-  onNavigate: (tab: string, param?: any) => void;
+  onNavigate?: (tab: string, param?: any) => void;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
-  const { user, logout } = useAuth();
-  const [adminPing, setAdminPing] = useState<string | null>(null);
-  const [loadingPing, setLoadingPing] = useState<boolean>(true);
-
-  // Active Admin View Tab: 'overview' | 'map' | 'queue'
-  const [activeTab, setActiveTab] = useState<'overview' | 'map' | 'queue'>('overview');
+export const AdminDashboard: React.FC<AdminDashboardProps> = () => {
+  const [currentSection, setCurrentSection] = useState<AdminSection>('overview');
 
   // Stats State
-  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [comprehensiveStats, setComprehensiveStats] = useState<AdminComprehensiveStats | null>(null);
   const [isLoadingStats, setIsLoadingStats] = useState<boolean>(true);
 
-  // Reports Queue State
+  // Complaints Queue State
   const [reports, setReports] = useState<Report[]>([]);
   const [mapReports, setMapReports] = useState<Report[]>([]);
   const [isLoadingReports, setIsLoadingReports] = useState<boolean>(true);
@@ -63,96 +39,86 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [filterCategory, setFilterCategory] = useState<string>('');
-  const [sortBy, setSortBy] = useState<string>('createdAt');
-  const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
 
-  // Status Update Modal State
+  // Modals
+  const [inspectModalReport, setInspectModalReport] = useState<Report | null>(null);
+  const [assignModalReport, setAssignModalReport] = useState<Report | null>(null);
   const [statusModalReport, setStatusModalReport] = useState<Report | null>(null);
   const [nextStatus, setNextStatus] = useState<ReportStatus>(ReportStatus.PENDING_VERIFICATION);
   const [statusRemarks, setStatusRemarks] = useState<string>('');
   const [isUpdatingStatus, setIsUpdatingStatus] = useState<boolean>(false);
-  const [updateError, setUpdateError] = useState<string | null>(null);
 
-  // Resolution Modal (Before/After) State
-  const [resolveModalReport, setResolveModalReport] = useState<Report | null>(null);
-  const [resolveRemarks, setResolveRemarks] = useState<string>('');
-  const [repairImageFile, setRepairImageFile] = useState<File | null>(null);
-  const [repairImagePreview, setRepairImagePreview] = useState<string | null>(null);
-  const [isSubmittingResolution, setIsSubmittingResolution] = useState<boolean>(false);
-  const [resolveError, setResolveError] = useState<string | null>(null);
+  // Technician Assignment State
+  const [technicians, setTechnicians] = useState<any[]>([]);
+  const [selectedTechId, setSelectedTechId] = useState<string>('');
+  const [assignInstructions, setAssignInstructions] = useState<string>('');
+  const [isAssigning, setIsAssigning] = useState<boolean>(false);
 
   useEffect(() => {
-    verifyAdminAuth();
     fetchStats();
     fetchReportsQueue();
     fetchMapReports();
+    fetchTechniciansList();
   }, []);
 
-  // When filters change, reset to page 1 and fetch
   useEffect(() => {
     fetchReportsQueue();
-  }, [currentPage, filterStatus, filterCategory, sortBy, sortOrder]);
-
-  const verifyAdminAuth = async () => {
-    try {
-      const res = await fetch('/api/v1/admin/ping', {
-        headers: { Accept: 'application/json' },
-        credentials: 'include',
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setAdminPing(json.data.message);
-      } else {
-        setAdminPing('Failed to verify administrative authorization.');
-      }
-    } catch {
-      setAdminPing('API connection error.');
-    } finally {
-      setLoadingPing(false);
-    }
-  };
+  }, [currentPage, filterStatus, filterCategory, searchTerm]);
 
   const fetchStats = async () => {
     setIsLoadingStats(true);
     try {
-      const res = await fetch('/api/v1/admin/stats', {
-        credentials: 'include',
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setStats(data.data);
+      const res = await fetch('/api/v1/admin/analytics/comprehensive', { credentials: 'include' });
+      const json = await res.json();
+      if (json.success) {
+        setComprehensiveStats(json.data.stats);
       }
     } catch (err) {
-      console.error('Error fetching admin stats:', err);
+      console.error('Failed to load comprehensive stats:', err);
     } finally {
       setIsLoadingStats(false);
     }
   };
 
-  const fetchReportsQueue = async (searchOverride?: string) => {
+  const fetchTechniciansList = async () => {
+    try {
+      const res = await fetch('/api/v1/admin/technicians', { credentials: 'include' });
+      const json = await res.json();
+      if (json.success) {
+        setTechnicians(json.data.technicians || []);
+        if (json.data.technicians?.length) {
+          setSelectedTechId(json.data.technicians[0].id);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch technicians list:', err);
+    }
+  };
+
+  const fetchReportsQueue = async () => {
     setIsLoadingReports(true);
     try {
-      const activeSearch = searchOverride !== undefined ? searchOverride : searchTerm;
-      const params = new URLSearchParams();
-      params.set('page', currentPage.toString());
-      params.set('limit', '15');
-      if (filterStatus) params.set('status', filterStatus);
-      if (filterCategory) params.set('category', filterCategory);
-      if (activeSearch.trim()) params.set('search', activeSearch.trim());
-      if (sortBy) params.set('sortBy', sortBy);
-      if (sortOrder) params.set('sortOrder', sortOrder);
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: '15',
+        sortBy: 'createdAt',
+        sortOrder: 'DESC',
+      });
+      if (searchTerm) params.append('search', searchTerm);
+      if (filterStatus) params.append('status', filterStatus);
+      if (filterCategory) params.append('category', filterCategory);
 
       const res = await fetch(`/api/v1/admin/reports?${params.toString()}`, {
         credentials: 'include',
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setReports(data.data.reports || []);
-        setTotalCount(data.data.total || 0);
-        setTotalPages(data.data.totalPages || 1);
+      const json = await res.json();
+      if (json.success) {
+        setReports(json.data.reports);
+        setTotalCount(json.data.total);
+        setTotalPages(json.data.totalPages || 1);
       }
     } catch (err) {
-      console.error('Error fetching admin reports queue:', err);
+      console.error('Failed to load complaints queue:', err);
     } finally {
       setIsLoadingReports(false);
     }
@@ -160,51 +126,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
   const fetchMapReports = async () => {
     try {
-      const res = await fetch('/api/v1/admin/reports?allForMap=true', {
-        credentials: 'include',
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setMapReports(data.data.reports || []);
+      const res = await fetch('/api/v1/admin/reports?allForMap=true', { credentials: 'include' });
+      const json = await res.json();
+      if (json.success) {
+        setMapReports(json.data.reports || []);
       }
     } catch (err) {
-      console.error('Error fetching map reports:', err);
+      console.error('Failed to load map reports:', err);
     }
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  // Status Update Handler
+  const handleUpdateStatusSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCurrentPage(1);
-    fetchReportsQueue();
-  };
-
-  const handleClearSearch = () => {
-    setSearchTerm('');
-    setCurrentPage(1);
-    fetchReportsQueue('');
-  };
-
-  // Status Modal Handlers
-  const handleOpenStatusModal = (report: Report) => {
-    setStatusModalReport(report);
-    const allowed = ALLOWED_STATUS_TRANSITIONS[report.status] || [];
-    setNextStatus(allowed[0] || report.status);
-    setStatusRemarks('');
-    setUpdateError(null);
-  };
-
-  const handleStatusSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!statusModalReport) return;
-
-    if (statusRemarks.trim().length < 3) {
-      setUpdateError('Please enter an inspection remark of at least 3 characters.');
-      return;
-    }
+    if (!statusModalReport || !statusRemarks.trim()) return;
 
     setIsUpdatingStatus(true);
-    setUpdateError(null);
-
     try {
       const res = await fetch(`/api/v1/admin/reports/${statusModalReport.id}/status`, {
         method: 'PATCH',
@@ -215,948 +152,330 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           remarks: statusRemarks.trim(),
         }),
       });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error?.message || 'Failed to update status.');
+      const json = await res.json();
+      if (json.success) {
+        setStatusModalReport(null);
+        setStatusRemarks('');
+        fetchReportsQueue();
+        fetchStats();
       }
-
-      setStatusModalReport(null);
-      fetchStats();
-      fetchReportsQueue();
-      fetchMapReports();
-    } catch (err: any) {
-      setUpdateError(err.message || 'Server error updating status.');
+    } catch (err) {
+      console.error('Failed to update status:', err);
     } finally {
       setIsUpdatingStatus(false);
     }
   };
 
-  // Resolution Modal Handlers
-  const handleOpenResolutionModal = (report: Report) => {
-    setResolveModalReport(report);
-    setResolveRemarks('');
-    setRepairImageFile(null);
-    setRepairImagePreview(null);
-    setResolveError(null);
-  };
-
-  const handleRepairImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setRepairImageFile(file);
-      setRepairImagePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleResolutionSubmit = async (e: React.FormEvent) => {
+  // Work Order Assignment Handler
+  const handleAssignWorkOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resolveModalReport) return;
+    if (!assignModalReport || !selectedTechId) return;
 
-    if (resolveRemarks.trim().length < 3) {
-      setResolveError('Please provide a resolution note of at least 3 characters.');
-      return;
-    }
-
-    setIsSubmittingResolution(true);
-    setResolveError(null);
-
+    setIsAssigning(true);
     try {
-      let repairEvidenceId: string | undefined;
-
-      // 1. If repair photo attached, stage it first via evidence API
-      if (repairImageFile) {
-        const formData = new FormData();
-        formData.append('image', repairImageFile);
-        formData.append('latitude', resolveModalReport.latitude.toString());
-        formData.append('longitude', resolveModalReport.longitude.toString());
-        formData.append('gpsAccuracyMeters', '5.0');
-        formData.append('clientCapturedAt', new Date().toISOString());
-
-        const stageRes = await fetch('/api/v1/evidence', {
-          method: 'POST',
-          credentials: 'include',
-          body: formData,
-        });
-
-        const stageData = await stageRes.json();
-        if (!stageRes.ok || !stageData.success) {
-          throw new Error(stageData.error?.message || 'Failed to stage repair evidence image.');
-        }
-
-        repairEvidenceId = stageData.data.evidence.id;
-      }
-
-      // 2. Resolve report
-      const res = await fetch(`/api/v1/admin/reports/${resolveModalReport.id}/resolution`, {
+      const res = await fetch('/api/v1/admin/work-orders/assign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          remarks: resolveRemarks.trim(),
-          repairEvidenceId,
+          reportId: assignModalReport.id,
+          technicianId: selectedTechId,
+          priority: assignModalReport.category === 'EXPOSED_WIRING' || assignModalReport.category === 'POLE_DAMAGE' ? 'CRITICAL' : 'MEDIUM',
+          instructions: assignInstructions.trim() || undefined,
         }),
       });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error?.message || 'Failed to resolve report.');
+      const json = await res.json();
+      if (json.success) {
+        setAssignModalReport(null);
+        setAssignInstructions('');
+        fetchReportsQueue();
+        fetchStats();
       }
-
-      setResolveModalReport(null);
-      fetchStats();
-      fetchReportsQueue();
-      fetchMapReports();
-    } catch (err: any) {
-      setResolveError(err.message || 'Error processing repair resolution.');
+    } catch (err) {
+      console.error('Failed to assign work order:', err);
     } finally {
-      setIsSubmittingResolution(false);
+      setIsAssigning(false);
     }
   };
 
   return (
-    <div className="dashboard-container">
-      {/* Administrator Console Header */}
-      <div className="welcome-banner admin-banner">
-        <div className="welcome-profile">
-          <div className="user-avatar admin-avatar">
-            <ShieldAlert size={26} />
-          </div>
-          <div>
-            <div className="welcome-label admin-label">Municipal Authority Console</div>
-            <h2 className="welcome-name">{user?.fullName || 'Administrator'}</h2>
-            <div className="welcome-meta">
-              <span className="badge-location">
-                <MapPin size={11} /> Macche Ward Administrator
-              </span>
-              <span className="admin-status-badge">
-                <CheckCircle2 size={12} /> RBAC Verified: {user?.role}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <button
-          className="btn-secondary"
-          onClick={logout}
-          style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-          title="Sign out of administrative console"
-        >
-          <LogOut size={16} />
-          <span>Sign Out</span>
-        </button>
-      </div>
-
-      {/* Live Admin Authorization Status */}
-      <div
-        style={{
-          background: 'rgba(16, 185, 129, 0.1)',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
-          borderRadius: 'var(--radius-md)',
-          padding: '10px 16px',
-          marginBottom: '20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontSize: '0.85rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#6ee7b7' }}>
-          <Sparkles size={15} />
-          <span>{loadingPing ? 'Validating server session...' : adminPing}</span>
-        </div>
-        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          PostgreSQL Session: Active & Secure
-        </span>
-      </div>
-
-      {/* Main Admin Navigation Tabs */}
-      <div className="admin-nav-tabs-bar mb-4">
-        <button
-          className={`admin-nav-tab ${activeTab === 'overview' ? 'active' : ''}`}
-          onClick={() => setActiveTab('overview')}
-          id="tab-admin-overview"
-        >
-          <BarChart2 size={16} />
-          <span>Operational Overview</span>
-        </button>
-        <button
-          className={`admin-nav-tab ${activeTab === 'map' ? 'active' : ''}`}
-          onClick={() => setActiveTab('map')}
-          id="tab-admin-map"
-        >
-          <MapPin size={16} />
-          <span>Interactive Ward Map</span>
-          {mapReports.length > 0 && (
-            <span className="tab-pill-count">{mapReports.length}</span>
-          )}
-        </button>
-        <button
-          className={`admin-nav-tab ${activeTab === 'queue' ? 'active' : ''}`}
-          onClick={() => setActiveTab('queue')}
-          id="tab-admin-queue"
-        >
-          <Layers size={16} />
-          <span>Triage & Reports Queue</span>
-          {totalCount > 0 && (
-            <span className="tab-pill-count">{totalCount}</span>
-          )}
-        </button>
-      </div>
-
-      {/* ========================================================= */}
-      {/* TAB 1: OPERATIONAL OVERVIEW & METRICS                      */}
-      {/* ========================================================= */}
-      {activeTab === 'overview' && (
-        <div className="admin-overview-section animate-fade-in">
-          {isLoadingStats ? (
-            <div className="loading-state-card mb-4">
-              <div className="spinner-sm" />
-              <p>Loading operational metrics from PostgreSQL...</p>
-            </div>
-          ) : (
-            <>
-          {/* Top KPI Metrics Row */}
-          <div className="metrics-row">
-            <div className="metric-box">
-              <div className="metric-num">{stats?.totalReports ?? totalCount}</div>
-              <div className="metric-label">
-                <Activity size={13} style={{ display: 'inline', marginRight: 4 }} />
-                Total Incoming Reports
-              </div>
-            </div>
-
-            <div className="metric-box">
-              <div className="metric-num" style={{ color: '#f59e0b' }}>
-                {stats?.pendingTriageCount ?? 0}
-              </div>
-              <div className="metric-label">
-                <Clock size={13} style={{ display: 'inline', marginRight: 4 }} />
-                Pending Verification
-              </div>
-            </div>
-
-            <div className="metric-box">
-              <div className="metric-num" style={{ color: '#38bdf8' }}>
-                {stats?.activeRepairsCount ?? 0}
-              </div>
-              <div className="metric-label">
-                <Wrench size={13} style={{ display: 'inline', marginRight: 4 }} />
-                Active Field Repairs
-              </div>
-            </div>
-
-            <div className="metric-box">
-              <div className="metric-num" style={{ color: '#10b981' }}>
-                {stats?.resolvedCount ?? 0}
-              </div>
-              <div className="metric-label">
-                <CheckCheck size={13} style={{ display: 'inline', marginRight: 4 }} />
-                Confirmed Repaired
-              </div>
-            </div>
-
-            {stats && stats.criticalHazardsCount > 0 && (
-              <div className="metric-box metric-hazard">
-                <div className="metric-num" style={{ color: '#ef4444' }}>
-                  {stats.criticalHazardsCount}
-                </div>
-                <div className="metric-label">
-                  <AlertTriangle size={13} style={{ display: 'inline', marginRight: 4 }} />
-                  Critical Safety Hazards
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Analytics Visual Breakdown Grid */}
-          <div className="admin-analytics-grid mt-4">
-            {/* Category Breakdown Card */}
-            <div className="analytics-card">
-              <div className="flex-between mb-3">
-                <h4 className="card-title">Fault Category Distribution</h4>
-                <span className="text-xs text-muted">Macche Ward</span>
-              </div>
-              <div className="category-bars-list">
-                {stats &&
-                  Object.entries(FAULT_CATEGORY_LABELS).map(([catKey, meta]) => {
-                    const count = stats.categoryCounts[catKey as FaultCategory] || 0;
-                    const total = stats.totalReports || 1;
-                    const pct = Math.round((count / total) * 100);
-
-                    return (
-                      <div key={catKey} className="cat-bar-item mb-3">
-                        <div className="flex-between text-xs mb-1">
-                          <span className="font-semibold">{meta.title}</span>
-                          <span className="text-muted">
-                            {count} ({pct}%)
-                          </span>
-                        </div>
-                        <div className="progress-track">
-                          <div
-                            className="progress-fill"
-                            style={{
-                              width: `${pct}%`,
-                              backgroundColor:
-                                catKey === FaultCategory.EXPOSED_WIRING ||
-                                catKey === FaultCategory.POLE_DAMAGE
-                                  ? '#ef4444'
-                                  : '#38bdf8',
-                            }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-
-            {/* Turnaround & 7-Day Activity Card */}
-            <div className="analytics-card">
-              <div className="flex-between mb-3">
-                <h4 className="card-title">Maintenance Turnaround & Activity</h4>
-                <span className="text-xs text-muted">Last 7 Days</span>
-              </div>
-
-              <div className="resolution-time-banner mb-4">
-                <div className="flex-center gap-2">
-                  <Clock size={20} color="var(--accent-cyan)" />
-                  <div>
-                    <div className="text-xs text-muted">AVERAGE TURNAROUND TIME</div>
-                    <div className="res-hours-headline font-mono">
-                      {stats?.avgResolutionTimeHours !== null &&
-                      stats?.avgResolutionTimeHours !== undefined
-                        ? `${stats.avgResolutionTimeHours} hrs`
-                        : 'Under Monitoring'}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 7-Day Trend Mini Table */}
-              <h5 className="text-xs text-muted uppercase tracking-wider mb-2">
-                Daily Incoming vs. Resolved
-              </h5>
-              <div className="weekly-activity-table-wrap">
-                <table className="weekly-trend-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Submitted</th>
-                      <th>Resolved</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stats?.weeklyActivity &&
-                      stats.weeklyActivity.map((day) => (
-                        <tr key={day.date}>
-                          <td className="font-mono text-xs">{day.date}</td>
-                          <td>
-                            <span className="badge-submitted-mini">+{day.submitted}</span>
-                          </td>
-                          <td>
-                            <span className="badge-resolved-mini">✓ {day.resolved}</span>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Jump Callout */}
-          <div className="overview-cta-strip mt-4 flex-between flex-wrap gap-3">
-            <div>
-              <h4>Ready to take administrative action?</h4>
-              <p className="text-muted text-sm">
-                Inspect streetlight defects pin-by-pin or triage incoming citizen submissions.
-              </p>
-            </div>
-            <div className="flex-center gap-2">
-              <button
-                className="btn-secondary"
-                onClick={() => setActiveTab('map')}
-              >
-                <MapPin size={14} />
-                <span>Open Ward Map</span>
-              </button>
-              <button
-                className="btn-primary"
-                onClick={() => setActiveTab('queue')}
-              >
-                <Layers size={14} />
-                <span>Go to Triage Queue</span>
-              </button>
-            </div>
-          </div>
-          </>
-          )}
-        </div>
+    <AdminLayout currentSection={currentSection} onSelectSection={setCurrentSection}>
+      {/* 1. Overview */}
+      {currentSection === 'overview' && (
+        <AdminOverviewTab
+          stats={comprehensiveStats}
+          isLoading={isLoadingStats}
+          onNavigateSection={(sec) => setCurrentSection(sec)}
+        />
       )}
 
-      {/* ========================================================= */}
-      {/* TAB 2: INTERACTIVE LEAFLET WARD MAP                       */}
-      {/* ========================================================= */}
-      {activeTab === 'map' && (
-        <div className="admin-map-section animate-fade-in">
-          <div className="flex-between mb-3">
+      {/* 2. Complaints Queue */}
+      {currentSection === 'complaints' && (
+        <AdminComplaintsTab
+          reports={reports}
+          isLoading={isLoadingReports}
+          totalCount={totalCount}
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          filterStatus={filterStatus}
+          onStatusFilterChange={setFilterStatus}
+          filterCategory={filterCategory}
+          onCategoryFilterChange={setFilterCategory}
+          onInspectReport={(r) => setInspectModalReport(r)}
+          onAssignTechnician={(r) => setAssignModalReport(r)}
+          onUpdateStatus={(r) => {
+            setStatusModalReport(r);
+            setNextStatus(r.status);
+          }}
+        />
+      )}
+
+      {/* 3. AI Verification */}
+      {currentSection === 'ai-verification' && (
+        <AdminAiVerificationTab
+          reports={reports}
+          onApproveReport={(r) => {
+            setStatusModalReport(r);
+            setNextStatus(ReportStatus.VERIFIED);
+            setStatusRemarks('Approved by municipal administrator following AI authenticity check.');
+          }}
+          onRejectReport={(r) => {
+            setStatusModalReport(r);
+            setNextStatus(ReportStatus.REJECTED);
+            setStatusRemarks('Complaint rejected: Insufficient evidence or false positive.');
+          }}
+          onMarkDuplicate={(r) => {
+            setStatusModalReport(r);
+            setNextStatus(ReportStatus.DUPLICATE);
+            setStatusRemarks('Marked as duplicate of existing registered issue.');
+          }}
+        />
+      )}
+
+      {/* 4. Citywide Map */}
+      {currentSection === 'map' && (
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
             <div>
-              <h3 className="section-title">Macche Ward Interactive Fault Map</h3>
-              <p className="card-subheading">
-                Spatial streetlight telemetry, defect cluster pins, and quick-dispatch actions.
-              </p>
+              <h2 className="text-base font-bold text-slate-800">Citywide Streetlight Status Map</h2>
+              <p className="text-xs text-slate-500">Live Belagavi municipal assets with linked citizen fault markers</p>
             </div>
             <button
-              className="btn-refresh"
-              onClick={fetchMapReports}
-              title="Refresh map pins"
+              onClick={() => {
+                fetchMapReports();
+                fetchStats();
+              }}
+              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl"
             >
-              <RefreshCw size={14} />
-              <span>Refresh Map</span>
+              Refresh Map State
             </button>
           </div>
-
           <MaccheMap
             reports={mapReports}
-            onSelectReport={(rep) => onNavigate('report-detail', rep.id)}
-            onUpdateStatus={handleOpenStatusModal}
-            onResolveReport={handleOpenResolutionModal}
-            height="620px"
+            onSelectReport={(r) => setInspectModalReport(r)}
+            height="600px"
           />
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* TAB 3: TRIAGE & REPORTS QUEUE                             */}
-      {/* ========================================================= */}
-      {activeTab === 'queue' && (
-        <div className="admin-queue-section animate-fade-in">
-          <div className="flex-between mb-3">
-            <div>
-              <h3 className="section-title">Community Report Triage Queue</h3>
-              <p className="card-subheading">
-                Real-time incoming submissions from residents in Macche, Belagavi.
-              </p>
-            </div>
-            <button
-              className="btn-refresh"
-              onClick={() => fetchReportsQueue()}
-              disabled={isLoadingReports}
-              title="Refresh queue"
-            >
-              <RefreshCw size={14} className={isLoadingReports ? 'spin' : ''} />
-              <span>Refresh Queue</span>
-            </button>
+      {/* 5. Streetlight Inventory */}
+      {currentSection === 'streetlights' && <AdminStreetlightsTab />}
+
+      {/* 6. Maintenance Management */}
+      {currentSection === 'maintenance' && <AdminMaintenanceTab />}
+
+      {/* 7. Resident Management */}
+      {currentSection === 'residents' && <AdminResidentsTab />}
+
+      {/* 8. Analytics and Reports */}
+      {currentSection === 'analytics' && <AdminAnalyticsTab stats={comprehensiveStats} />}
+
+      {/* 9. Audit Logs */}
+      {currentSection === 'audit-logs' && <AdminAuditLogsTab />}
+
+      {/* 10. Settings Placeholder */}
+      {currentSection === 'settings' && (
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs max-w-xl space-y-4">
+          <h2 className="text-base font-bold text-slate-800">Municipal Service Boundary Configuration</h2>
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
+            <strong>Geographic Boundary Policy:</strong> Belagavi Municipal Corporation (CCB) service boundary is currently configured via approximate municipal bounding box coordinates with manual review fallback.
           </div>
-
-          {/* Filter Bar */}
-          <div className="admin-filter-bar mb-3">
-            <form onSubmit={handleSearchSubmit} className="search-form-row">
-              <div className="search-input-wrap">
-                <Search size={14} className="search-icon" />
-                <input
-                  type="text"
-                  className="search-input"
-                  placeholder="Search code, description, address, or resident..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  id="admin-search-input"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    className="btn-clear-search"
-                    onClick={handleClearSearch}
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-              <button type="submit" className="btn-secondary btn-search" id="btn-admin-search">
-                Search
-              </button>
-            </form>
-
-            <div className="filters-dropdowns-row">
-              <div className="filter-select-wrap">
-                <Filter size={13} />
-                <select
-                  value={filterStatus}
-                  onChange={(e) => {
-                    setFilterStatus(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="filter-select"
-                  id="filter-status-select"
-                >
-                  <option value="">All Statuses</option>
-                  {Object.entries(REPORT_STATUS_LABELS).map(([statusKey, meta]) => (
-                    <option key={statusKey} value={statusKey}>
-                      {meta.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="filter-select-wrap">
-                <select
-                  value={filterCategory}
-                  onChange={(e) => {
-                    setFilterCategory(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  className="filter-select"
-                  id="filter-category-select"
-                >
-                  <option value="">All Categories</option>
-                  {Object.entries(FAULT_CATEGORY_LABELS).map(([catKey, meta]) => (
-                    <option key={catKey} value={catKey}>
-                      {meta.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="filter-select-wrap">
-                <select
-                  value={`${sortBy}-${sortOrder}`}
-                  onChange={(e) => {
-                    const [f, o] = e.target.value.split('-');
-                    setSortBy(f);
-                    setSortOrder(o as 'ASC' | 'DESC');
-                  }}
-                  className="filter-select"
-                >
-                  <option value="createdAt-DESC">Newest First</option>
-                  <option value="createdAt-ASC">Oldest First</option>
-                  <option value="reportCode-ASC">Report Code (A-Z)</option>
-                  <option value="status-ASC">Status</option>
-                </select>
-              </div>
-            </div>
+          <div className="space-y-2 text-xs text-slate-600">
+            <p><strong>Primary Locality:</strong> Macche (Ward 52) — Study Area</p>
+            <p><strong>Covered City Localities:</strong> Tilakwadi, Shahapur, Camp, Vadgaon, Khasbag, Belagavi Central</p>
+            <p><strong>AI Authenticity Provider:</strong> Standard Mock Telemetry Provider</p>
           </div>
-
-          {/* Queue Data Table */}
-          {isLoadingReports ? (
-            <div className="loading-state-card">
-              <div className="spinner-sm" />
-              <p>Filtering reports queue from PostgreSQL...</p>
-            </div>
-          ) : reports.length === 0 ? (
-            <div className="empty-reports-card" style={{ padding: '36px 16px' }}>
-              <Layers size={40} color="var(--accent-cyan)" />
-              <h4 className="mt-2">No Reports Found</h4>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-                No reports matched the specified filters or search query in Macche ward.
-              </p>
-              {(searchTerm || filterStatus || filterCategory) && (
-                <button
-                  className="btn-secondary mt-3"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setFilterStatus('');
-                    setFilterCategory('');
-                    setCurrentPage(1);
-                  }}
-                >
-                  Clear All Filters
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="admin-reports-table-wrap">
-              <table className="admin-reports-table">
-                <thead>
-                  <tr>
-                    <th>Report Code</th>
-                    <th>Resident</th>
-                    <th>Category</th>
-                    <th>Status</th>
-                    <th>Coordinates</th>
-                    <th>Submitted</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reports.map((rep) => {
-                    const statusMeta = REPORT_STATUS_LABELS[rep.status] || {
-                      label: rep.status,
-                      color: '#38bdf8',
-                    };
-                    const catMeta = FAULT_CATEGORY_LABELS[rep.category] || {
-                      title: rep.category,
-                    };
-                    const isHazard =
-                      (rep.category === FaultCategory.EXPOSED_WIRING ||
-                        rep.category === FaultCategory.POLE_DAMAGE) &&
-                      rep.status !== ReportStatus.RESOLVED;
-
-                    return (
-                      <tr key={rep.id} id={`admin-row-${rep.reportCode.toLowerCase()}`}>
-                        <td>
-                          <strong className="code-text-mono">{rep.reportCode}</strong>
-                          {isHazard && (
-                            <span className="hazard-indicator" title="Critical hazard alert">
-                              ⚠️
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          <span className="resident-name-text">
-                            {rep.userFullName || 'Resident'}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="badge-category-mini">{catMeta.title}</span>
-                        </td>
-                        <td>
-                          <span
-                            className="status-pill-sm"
-                            style={{
-                              color: statusMeta.color,
-                              backgroundColor: `${statusMeta.color}15`,
-                              borderColor: `${statusMeta.color}35`,
-                            }}
-                          >
-                            {statusMeta.label}
-                          </span>
-                        </td>
-                        <td>
-                          <span className="coords-mini font-mono">
-                            {rep.latitude.toFixed(4)}°, {rep.longitude.toFixed(4)}°
-                          </span>
-                        </td>
-                        <td>
-                          <span className="date-mini">
-                            {new Date(rep.createdAt).toLocaleDateString()}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="action-btns-row">
-                            <button
-                              className="btn-action-sm btn-update-status"
-                              onClick={() => handleOpenStatusModal(rep)}
-                              title="Update report status"
-                              id={`btn-update-status-${rep.reportCode.toLowerCase()}`}
-                            >
-                              <Edit3 size={13} />
-                              <span>Update</span>
-                            </button>
-                            {isAllowedStatusTransition(rep.status, ReportStatus.RESOLVED) &&
-                              rep.status !== ReportStatus.RESOLVED && (
-                                <button
-                                  className="btn-action-sm btn-resolve-direct"
-                                  onClick={() => handleOpenResolutionModal(rep)}
-                                  title="Mark as resolved with repair proof"
-                                  id={`btn-resolve-${rep.reportCode.toLowerCase()}`}
-                                >
-                                  <Check size={13} />
-                                  <span>Resolve</span>
-                                </button>
-                              )}
-                            <button
-                              className="btn-action-sm btn-ai-inspect"
-                              onClick={() => onNavigate('report-detail', rep.id)}
-                              title="Inspect AI findings & authenticity telemetry"
-                              id={`btn-ai-review-${rep.reportCode.toLowerCase()}`}
-                            >
-                              <Sparkles size={13} color="var(--accent-cyan)" />
-                              <span>AI Review</span>
-                            </button>
-                            <button
-                              className="btn-action-sm"
-                              onClick={() => onNavigate('report-detail', rep.id)}
-                              title="Inspect details"
-                            >
-                              <ExternalLink size={13} />
-                              <span>Inspect</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-
-              {/* Pagination controls */}
-              {totalPages > 1 && (
-                <div className="table-pagination-bar flex-between mt-3">
-                  <span className="text-xs text-muted">
-                    Page {currentPage} of {totalPages} ({totalCount} reports)
-                  </span>
-                  <div className="flex-center gap-1">
-                    <button
-                      className="btn-page-step"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    >
-                      Previous
-                    </button>
-                    <button
-                      className="btn-page-step"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    >
-                      Next
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* MODAL 1: STATUS TRANSITION                                */}
-      {/* ========================================================= */}
-      {statusModalReport && (
-        <div className="modal-backdrop" id="status-update-modal">
-          <div className="modal-card">
-            <div className="modal-header flex-between">
-              <div>
-                <span className="badge-pill-cyan">Status Transition</span>
-                <h3>Update Report {statusModalReport.reportCode}</h3>
-              </div>
-              <button
-                className="btn-close-modal"
-                onClick={() => setStatusModalReport(null)}
-                aria-label="Close modal"
-              >
-                <X size={20} />
+      {/* Inspect Modal */}
+      {inspectModalReport && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900">Complaint Details • {inspectModalReport.reportCode}</h3>
+              <button onClick={() => setInspectModalReport(null)} className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleStatusSubmit} className="modal-body mt-3">
-              {updateError && (
-                <div className="alert-box error mb-3">
-                  <AlertTriangle size={16} />
-                  <span>{updateError}</span>
-                </div>
-              )}
-
-              <div className="form-group mb-3">
-                <label className="field-label">Current Status</label>
-                <div className="current-status-display">
-                  <span className="font-semibold">{statusModalReport.status}</span>
-                  <span className="text-muted ml-2">
-                    ({REPORT_STATUS_LABELS[statusModalReport.status]?.label})
-                  </span>
-                </div>
+            {inspectModalReport.imageUrl && (
+              <div className="h-56 bg-slate-900 rounded-xl overflow-hidden flex items-center justify-center">
+                <img src={inspectModalReport.imageUrl} alt="Evidence" className="w-full h-full object-cover" />
               </div>
+            )}
 
-              <div className="form-group mb-3">
-                <label className="field-label" htmlFor="select-next-status">
-                  Allowed Target Status *
-                </label>
+            <div className="space-y-2 text-xs">
+              <p><strong>Category:</strong> {inspectModalReport.category}</p>
+              <p><strong>Locality:</strong> {inspectModalReport.wardVillage || 'Belagavi City'}</p>
+              <p><strong>Address Landmark:</strong> {inspectModalReport.addressText || 'N/A'}</p>
+              <p><strong>Description:</strong> {inspectModalReport.description}</p>
+              <p><strong>Status:</strong> {inspectModalReport.status}</p>
+              <p><strong>Reported At:</strong> {new Date(inspectModalReport.createdAt).toLocaleString()}</p>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <button
+                onClick={() => setInspectModalReport(null)}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Assign Technician Modal */}
+      {assignModalReport && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900">Assign Maintenance Crew</h3>
+              <button onClick={() => setAssignModalReport(null)} className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAssignWorkOrderSubmit} className="space-y-3">
+              <p className="text-xs text-slate-600">
+                Issue Work Order for <strong>{assignModalReport.reportCode}</strong> ({assignModalReport.category})
+              </p>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Select Technician *</label>
                 <select
-                  id="select-next-status"
-                  className="input-select"
-                  value={nextStatus}
-                  onChange={(e) => setNextStatus(e.target.value as ReportStatus)}
-                  required
+                  value={selectedTechId}
+                  onChange={(e) => setSelectedTechId(e.target.value)}
+                  className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
                 >
-                  {(ALLOWED_STATUS_TRANSITIONS[statusModalReport.status] || []).map((target) => (
-                    <option key={target} value={target}>
-                      {REPORT_STATUS_LABELS[target]?.label || target} ({target})
+                  {technicians.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.fullName} ({t.assignedZone})
                     </option>
                   ))}
                 </select>
-                <div className="field-hint">
-                  Enforces finite state machine rules across report lifecycle.
-                </div>
               </div>
 
-              <div className="form-group mb-3">
-                <label className="field-label" htmlFor="modal-remarks">
-                  Inspection Remarks / Action Notes *
-                </label>
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Instructions for Lineman</label>
                 <textarea
-                  id="modal-remarks"
-                  className="input-textarea"
+                  rows={3}
+                  value={assignInstructions}
+                  onChange={(e) => setAssignInstructions(e.target.value)}
+                  placeholder="e.g. Inspect luminaire ballast and repair wiring at Deshmukh Road..."
+                  className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAssignModalReport(null)}
+                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isAssigning}
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold"
+                >
+                  {isAssigning ? 'Assigning...' : 'Confirm Work Order'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Status Update Modal */}
+      {statusModalReport && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900">Update Complaint Status</h3>
+              <button onClick={() => setStatusModalReport(null)} className="text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateStatusSubmit} className="space-y-3">
+              <p className="text-xs text-slate-600">
+                Complaint: <strong>{statusModalReport.reportCode}</strong>
+              </p>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">New Status *</label>
+                <select
+                  value={nextStatus}
+                  onChange={(e) => setNextStatus(e.target.value as ReportStatus)}
+                  className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
+                >
+                  <option value={ReportStatus.PENDING_VERIFICATION}>Pending Verification</option>
+                  <option value={ReportStatus.VERIFIED}>Verified</option>
+                  <option value={ReportStatus.IN_PROGRESS}>In Progress</option>
+                  <option value={ReportStatus.RESOLVED}>Resolved</option>
+                  <option value={ReportStatus.REJECTED}>Rejected</option>
+                  <option value={ReportStatus.DUPLICATE}>Duplicate</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700 block mb-1">Mandatory Remarks / Reason *</label>
+                <textarea
+                  required
                   rows={3}
                   value={statusRemarks}
                   onChange={(e) => setStatusRemarks(e.target.value)}
-                  placeholder="E.g., Field inspection completed; dispatched repair team for luminaire replacement."
-                  required
+                  placeholder="Enter detailed reason for the status change..."
+                  className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none"
                 />
-                <div className="field-hint">
-                  Remarks will be permanently recorded in the immutable audit trail.
-                </div>
               </div>
 
-              <div className="modal-actions flex-between mt-4">
+              <div className="pt-3 flex justify-end gap-2">
                 <button
                   type="button"
-                  className="btn-secondary"
                   onClick={() => setStatusModalReport(null)}
+                  className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  id="btn-confirm-status-update"
-                  className="btn-primary"
-                  disabled={isUpdatingStatus || statusRemarks.trim().length < 3}
+                  disabled={isUpdatingStatus || !statusRemarks.trim()}
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold"
                 >
-                  {isUpdatingStatus ? (
-                    <>
-                      <div className="spinner-sm" />
-                      <span>Updating...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send size={15} />
-                      <span>Confirm Status Transition</span>
-                    </>
-                  )}
+                  {isUpdatingStatus ? 'Updating...' : 'Save Status Change'}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-
-      {/* ========================================================= */}
-      {/* MODAL 2: RESOLUTION WITH BEFORE / AFTER EVIDENCE          */}
-      {/* ========================================================= */}
-      {resolveModalReport && (
-        <div className="modal-backdrop" id="resolution-modal">
-          <div className="modal-card modal-card-lg">
-            <div className="modal-header flex-between">
-              <div>
-                <span className="badge-pill-emerald">Repair Resolution</span>
-                <h3>Resolve Streetlight {resolveModalReport.reportCode}</h3>
-              </div>
-              <button
-                className="btn-close-modal"
-                onClick={() => setResolveModalReport(null)}
-                aria-label="Close resolution modal"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleResolutionSubmit} className="modal-body mt-3">
-              {resolveError && (
-                <div className="alert-box error mb-3">
-                  <AlertTriangle size={16} />
-                  <span>{resolveError}</span>
-                </div>
-              )}
-
-              {/* Before Photo & Metadata Summary */}
-              <div className="before-after-preview-grid mb-3">
-                <div className="evidence-preview-panel">
-                  <span className="panel-badge before-badge">Before: Resident Initial Fault</span>
-                  {resolveModalReport.imageUrl ? (
-                    <img
-                      src={resolveModalReport.imageUrl}
-                      alt="Initial fault evidence"
-                      className="preview-evidence-img"
-                    />
-                  ) : (
-                    <div className="preview-placeholder">No Initial Photo</div>
-                  )}
-                  <div className="text-xs text-muted mt-1">
-                    Defect: {FAULT_CATEGORY_LABELS[resolveModalReport.category]?.title}
-                  </div>
-                </div>
-
-                <div className="evidence-preview-panel">
-                  <span className="panel-badge after-badge">After: Municipal Repair Proof</span>
-                  {repairImagePreview ? (
-                    <div className="repair-img-selected-wrap">
-                      <img
-                        src={repairImagePreview}
-                        alt="Repair proof preview"
-                        className="preview-evidence-img"
-                      />
-                      <button
-                        type="button"
-                        className="btn-remove-thumb"
-                        onClick={() => {
-                          setRepairImageFile(null);
-                          setRepairImagePreview(null);
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="upload-repair-dropzone" htmlFor="repair-photo-input">
-                      <Camera size={24} color="var(--accent-emerald)" />
-                      <span className="font-semibold text-xs mt-1">Attach Repair Photo</span>
-                      <span className="text-muted text-xs">Click or capture</span>
-                      <input
-                        id="repair-photo-input"
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        capture="environment"
-                        style={{ display: 'none' }}
-                        onChange={handleRepairImageSelect}
-                      />
-                    </label>
-                  )}
-                  <div className="text-xs text-muted mt-1">
-                    {repairImageFile ? `File: ${repairImageFile.name}` : 'Optional photograph proof'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Resolution Notes */}
-              <div className="form-group mb-3">
-                <label className="field-label" htmlFor="resolve-remarks-input">
-                  Resolution / Repair Notes *
-                </label>
-                <textarea
-                  id="resolve-remarks-input"
-                  className="input-textarea"
-                  rows={3}
-                  value={resolveRemarks}
-                  onChange={(e) => setResolveRemarks(e.target.value)}
-                  placeholder="E.g., Replaced burnt fixture with new 60W LED luminaire and re-secured junction wiring. Tested light operation: fully operational."
-                  required
-                />
-                <div className="field-hint">
-                  Detailed repair notes are visible to the reporting resident and saved to the audit ledger.
-                </div>
-              </div>
-
-              <div className="modal-actions flex-between mt-4">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setResolveModalReport(null)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  id="btn-confirm-resolution"
-                  className="btn-primary btn-emerald"
-                  disabled={isSubmittingResolution || resolveRemarks.trim().length < 3}
-                >
-                  {isSubmittingResolution ? (
-                    <>
-                      <div className="spinner-sm" />
-                      <span>Saving Resolution...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCheck size={16} />
-                      <span>Mark RESOLVED & Record Proof</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+    </AdminLayout>
   );
 };

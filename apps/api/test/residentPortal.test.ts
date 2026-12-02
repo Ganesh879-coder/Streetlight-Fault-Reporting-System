@@ -21,6 +21,7 @@ const VALID_PNG_BUFFER = Buffer.from([
 ]);
 
 before(async () => {
+  const app = createApp();
   server = http.createServer(app);
   await new Promise<void>((resolve) => {
     server.listen(0, '127.0.0.1', () => {
@@ -164,15 +165,25 @@ test('1. GET /api/v1/reports/my/stats returns dynamic resident counters from rea
   assert.strictEqual(updatedJson.data.stats.pendingCount, 2);
   assert.strictEqual(updatedJson.data.stats.recentReports.length, 2);
 
-  // Transition report 1 to IN_PROGRESS via admin
+  // Transition report 1 through valid states: SUBMITTED -> PENDING_VERIFICATION -> IN_PROGRESS
   const { cookie: admin } = await registerTestUser('admin.stats@belagavi.gov', 'ADMIN');
+  await fetch(`${baseUrl}/api/v1/admin/reports/${rep1.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: `authToken=${admin}` },
+    body: JSON.stringify({ newStatus: ReportStatus.PENDING_VERIFICATION, remarks: 'Verified by admin' }),
+  });
   await fetch(`${baseUrl}/api/v1/admin/reports/${rep1.id}/status`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Cookie: `authToken=${admin}` },
     body: JSON.stringify({ newStatus: ReportStatus.IN_PROGRESS, remarks: 'Crew dispatched' }),
   });
 
-  // Resolve report 2 via admin
+  // Resolve report 2 via admin: SUBMITTED -> PENDING_VERIFICATION -> RESOLVED
+  await fetch(`${baseUrl}/api/v1/admin/reports/${rep2.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: `authToken=${admin}` },
+    body: JSON.stringify({ newStatus: ReportStatus.PENDING_VERIFICATION, remarks: 'Verified by admin' }),
+  });
   await fetch(`${baseUrl}/api/v1/admin/reports/${rep2.id}/resolution`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: `authToken=${admin}` },
@@ -219,6 +230,13 @@ test('2. Submitting, updating, and resolving complaints triggers in-app notifica
   assert.strictEqual(notif1Json.data.notifications.length, 1);
   assert.strictEqual(notif1Json.data.notifications[0].type, 'SUBMITTED');
 
+  // Transition SUBMITTED -> PENDING_VERIFICATION -> IN_PROGRESS
+  await fetch(`${baseUrl}/api/v1/admin/reports/${rep.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: `authToken=${admin}` },
+    body: JSON.stringify({ newStatus: ReportStatus.PENDING_VERIFICATION, remarks: 'Verified by admin' }),
+  });
+
   // Admin marks IN_PROGRESS
   await fetch(`${baseUrl}/api/v1/admin/reports/${rep.id}/status`, {
     method: 'PATCH',
@@ -233,13 +251,13 @@ test('2. Submitting, updating, and resolving complaints triggers in-app notifica
     body: JSON.stringify({ remarks: 'Pole realigned and base reinforced' }),
   });
 
-  // Check resident notifications: now 3 unread notifications
+  // Check resident notifications: now 4 unread notifications (SUBMITTED, VERIFIED, IN_PROGRESS, RESOLVED)
   const notifAllRes = await fetch(`${baseUrl}/api/v1/notifications`, {
     headers: { Cookie: `authToken=${resident}` },
   });
   const notifAllJson = await notifAllRes.json();
-  assert.strictEqual(notifAllJson.data.unreadCount, 3);
-  assert.strictEqual(notifAllJson.data.notifications.length, 3);
+  assert.strictEqual(notifAllJson.data.unreadCount, 4);
+  assert.strictEqual(notifAllJson.data.notifications.length, 4);
 
   // Mark single notification read
   const firstNotifId = notifAllJson.data.notifications[0].id;
@@ -253,7 +271,7 @@ test('2. Submitting, updating, and resolving complaints triggers in-app notifica
     headers: { Cookie: `authToken=${resident}` },
   });
   const checkReadJson = await checkReadRes.json();
-  assert.strictEqual(checkReadJson.data.unreadCount, 2);
+  assert.strictEqual(checkReadJson.data.unreadCount, 3);
 
   // Mark all read
   const markAllRes = await fetch(`${baseUrl}/api/v1/notifications/read-all`, {

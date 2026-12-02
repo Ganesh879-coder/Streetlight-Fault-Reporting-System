@@ -58,6 +58,8 @@ export interface Report {
   evidenceId?: string;
   streetlightId?: string;
   streetlightPoleNumber?: string;
+  priority?: string;
+  targetResolutionAt?: string;
   imageUrl?: string;
   sha256Hash?: string;
   repairEvidenceId?: string;

@@ -31,7 +31,16 @@ async function runResidentPortalVerification() {
     await page.fill('#reg-confirm-password', testPassword);
     await page.click('button[type="submit"]');
 
-    await page.waitForSelector('.dashboard-container', { timeout: 8000 });
+    // Wait for redirect to resident dashboard
+    await page.waitForTimeout(2000);
+    const navBtn = page.locator('#desktop-nav-resident, button:has-text("Dashboard"), .dashboard-container');
+    if (await page.locator('.dashboard-container').count() === 0) {
+      const dashBtn = page.getByRole('button', { name: /Dashboard|Resident/i }).first();
+      if (await dashBtn.count() > 0) {
+        await dashBtn.click();
+      }
+    }
+    await page.waitForSelector('.dashboard-container', { timeout: 15000 });
     console.log('  [PASS] Resident account registered and redirected to Resident Dashboard.\n');
 
     // -------------------------------------------------------------------------

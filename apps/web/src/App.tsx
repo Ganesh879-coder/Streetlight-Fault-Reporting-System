@@ -38,7 +38,7 @@ const AppContent: React.FC = () => {
   // Handle post-login redirection
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (currentTab === 'login' || currentTab === 'register') {
+      if (currentTab === 'login' || currentTab === 'register' || currentTab === 'home') {
         setCurrentTab(user.role === UserRole.ADMIN ? 'admin' : 'resident');
       }
     } else if (!isAuthenticated && !isLoading) {
