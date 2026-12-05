@@ -25,6 +25,8 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({ stats }) =
       `Pending Verification,${stats.statusCounts.pendingVerification}`,
       `In Progress Repairs,${stats.statusCounts.inProgressRepairs}`,
       `Resolved Complaints,${stats.statusCounts.resolvedComplaints}`,
+      `Awaiting Admin Verification Orders,${stats.maintenancePerformance.awaitingVerificationOrders ?? 0}`,
+      `Delayed Work Orders,${stats.maintenancePerformance.delayedOrders ?? 0}`,
       `Avg Resolution Time (Hours),${stats.avgResolutionTimeHours || 'N/A'}`,
       '',
       'Locality Breakdown',
@@ -86,7 +88,10 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({ stats }) =
           <p className="text-3xl font-extrabold text-sky-600 mt-2">
             {stats?.maintenancePerformance.activeTechnicians || 0} Crew Leads
           </p>
-          <p className="text-xs text-slate-500 mt-1">Synthetic demonstration technicians configured for Belagavi pilot</p>
+          <p className="text-xs text-slate-500 mt-1">
+            Review Queue: <strong>{stats?.maintenancePerformance.awaitingVerificationOrders ?? 0}</strong> • Delayed: <strong>{stats?.maintenancePerformance.delayedOrders ?? 0}</strong>
+          </p>
+          <p className="text-[11px] text-slate-400 mt-1">Synthetic demonstration technicians configured for Belagavi pilot</p>
         </div>
       </div>
     </div>

@@ -80,6 +80,12 @@ export interface Streetlight {
   reportedAt?: string;
   updatedAt: string;
   addressText?: string;
+  landmark?: string;
+  coordinateSource?: string;
+  isVerifiedAsset?: boolean;
+  isArchived?: boolean;
+  installationDate?: string;
+  lastInspectedAt?: string;
   verifiedOperationalStatus?: string;
 }
 
@@ -107,15 +113,43 @@ export const UpdateStreetlightStatusSchema = z.object({
 export type UpdateStreetlightStatusInput = z.infer<typeof UpdateStreetlightStatusSchema>;
 
 export const CreateStreetlightSchema = z.object({
-  poleNumber: z.string().min(3).max(50),
-  locality: z.string().min(2).max(100),
+  poleNumber: z.string().trim().min(3).max(50),
+  locality: z.string().trim().min(2).max(100),
   wardNumber: z.number().int().positive().optional(),
   latitude: z.number().min(15.70).max(16.10),
   longitude: z.number().min(74.30).max(74.70),
   poleType: z.string().max(50).optional(),
   lampType: z.string().max(50).optional(),
   addressText: z.string().max(255).optional(),
-  verifiedOperationalStatus: z.string().max(50).optional(),
+  landmark: z.string().max(255).optional(),
+  coordinateSource: z.string().max(100).default('MANUAL_SURVEY'),
+  isVerifiedAsset: z.boolean().default(false),
+  verifiedOperationalStatus: z.enum(['UNKNOWN', 'WORKING', 'DEFECTIVE']).optional(),
 });
 
 export type CreateStreetlightInput = z.infer<typeof CreateStreetlightSchema>;
+
+export const UpdateStreetlightSchema = z.object({
+  poleNumber: z.string().trim().min(3).max(50).optional(),
+  locality: z.string().trim().min(2).max(100).optional(),
+  wardNumber: z.number().int().positive().nullable().optional(),
+  latitude: z.number().min(15.70).max(16.10).optional(),
+  longitude: z.number().min(74.30).max(74.70).optional(),
+  poleType: z.string().max(50).optional(),
+  lampType: z.string().max(50).optional(),
+  addressText: z.string().max(255).optional(),
+  landmark: z.string().max(255).optional(),
+  coordinateSource: z.string().max(100).optional(),
+  isVerifiedAsset: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
+  verifiedOperationalStatus: z.enum(['UNKNOWN', 'WORKING', 'DEFECTIVE']).optional(),
+});
+
+export type UpdateStreetlightInput = z.infer<typeof UpdateStreetlightSchema>;
+
+export const BulkImportStreetlightsSchema = z.object({
+  csvText: z.string().min(10, 'CSV content is required').max(500000),
+  defaultCoordinateSource: z.string().max(100).default('CSV_IMPORT_UNVERIFIED'),
+});
+
+export type BulkImportStreetlightsInput = z.infer<typeof BulkImportStreetlightsSchema>;

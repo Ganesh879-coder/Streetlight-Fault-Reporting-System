@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Camera, FileText, Map, Shield, User, LogIn } from 'lucide-react';
+import { Home, Camera, FileText, Map, Shield, User, LogIn, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '@streetlight-care/shared';
 
@@ -54,6 +54,15 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange 
         >
           <Shield size={20} />
           <span>Admin</span>
+        </button>
+      ) : isAuthenticated && user?.role === UserRole.TECHNICIAN ? (
+        <button
+          className={`nav-item ${currentTab === 'technician' ? 'active' : ''}`}
+          id="mobile-nav-technician"
+          onClick={() => onTabChange('technician')}
+        >
+          <Wrench size={20} />
+          <span>Work Orders</span>
         </button>
       ) : isAuthenticated ? (
         <button

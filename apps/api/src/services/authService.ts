@@ -75,6 +75,13 @@ export async function registerResident(
     updatedAt: row.updated_at.toISOString(),
   };
 
+  if (user.role === UserRole.TECHNICIAN) {
+    const techRes = await pool.query('SELECT id FROM technicians WHERE user_id = $1 LIMIT 1', [user.id]);
+    if (techRes.rows[0]?.id) {
+      user.technicianId = techRes.rows[0].id;
+    }
+  }
+
   // 5. Create server-side session
   const rawSessionToken = generateSessionToken();
   const tokenHash = hashToken(rawSessionToken);
@@ -143,6 +150,13 @@ export async function loginUser(
     updatedAt: row.updated_at.toISOString(),
   };
 
+  if (user.role === UserRole.TECHNICIAN) {
+    const techRes = await pool.query('SELECT id FROM technicians WHERE user_id = $1 LIMIT 1', [user.id]);
+    if (techRes.rows[0]?.id) {
+      user.technicianId = techRes.rows[0].id;
+    }
+  }
+
   // 3. Create server-side session
   const rawSessionToken = generateSessionToken();
   const tokenHash = hashToken(rawSessionToken);
@@ -201,10 +215,13 @@ export async function getCurrentUser(userId: string, sessionId: string): Promise
     return null;
   }
 
-  // 2. Fetch fresh user role and details from DB
+  // 2. Fetch fresh user role and details from DB (plus optional linked technicianId)
   const userRes = await pool.query(
-    `SELECT id, email, full_name, phone, role, is_active, created_at, updated_at
-     FROM users WHERE id = $1`,
+    `SELECT u.id, u.email, u.full_name, u.phone, u.role, u.is_active, u.created_at, u.updated_at,
+            t.id AS technician_id
+     FROM users u
+     LEFT JOIN technicians t ON t.user_id = u.id
+     WHERE u.id = $1`,
     [userId]
   );
 
@@ -224,6 +241,7 @@ export async function getCurrentUser(userId: string, sessionId: string): Promise
     phone: row.phone || undefined,
     role: row.role as UserRole,
     isActive: row.is_active,
+    technicianId: row.technician_id || undefined,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };

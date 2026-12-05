@@ -285,7 +285,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = () => {
       {currentSection === 'streetlights' && <AdminStreetlightsTab />}
 
       {/* 6. Maintenance Management */}
-      {currentSection === 'maintenance' && <AdminMaintenanceTab />}
+      {currentSection === 'maintenance' && (
+        <AdminMaintenanceTab
+          onWorkOrderReviewed={() => {
+            fetchStats();
+            fetchReportsQueue();
+          }}
+        />
+      )}
 
       {/* 7. Resident Management */}
       {currentSection === 'residents' && <AdminResidentsTab />}

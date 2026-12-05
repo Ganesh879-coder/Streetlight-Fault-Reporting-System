@@ -120,6 +120,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         credentials: 'include',
       });
     } finally {
+      if (typeof localStorage !== 'undefined') {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i);
+          if (key && key.startsWith('sc_tech_draft_')) {
+            localStorage.removeItem(key);
+          }
+        }
+      }
       setUser(null);
     }
   };

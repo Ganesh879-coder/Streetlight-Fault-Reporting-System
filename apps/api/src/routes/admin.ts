@@ -1,6 +1,14 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { requireAuth, requireRole, validateOriginCsrf } from '../middleware/authMiddleware.js';
-import { UserRole, AssignWorkOrderSchema, CreateTechnicianSchema } from '@streetlight-care/shared';
+import {
+  UserRole,
+  AssignWorkOrderSchema,
+  CreateTechnicianSchema,
+  ProvisionTechnicianAccountSchema,
+  UpdateTechnicianStatusSchema,
+  ReassignWorkOrderSchema,
+  AdminReviewWorkOrderSchema,
+} from '@streetlight-care/shared';
 
 import {
   adminListReports,
@@ -14,8 +22,19 @@ import {
   adminReviewAiAnalysis,
 } from '../controllers/aiController.js';
 import { getComprehensiveAdminStats } from '../services/adminAnalyticsService.js';
-import { listTechnicians, createTechnician, listWorkOrders, assignWorkOrder } from '../services/maintenanceService.js';
-import { getAuditLogs, logAuditEvent } from '../services/auditService.js';
+import {
+  listTechnicians,
+  createTechnician,
+  provisionTechnicianAccount,
+  updateTechnicianStatus,
+  listWorkOrders,
+  getWorkOrderById,
+  assignWorkOrder,
+  reassignWorkOrder,
+  reviewWorkOrderRepair,
+  MaintenanceError,
+} from '../services/maintenanceService.js';
+import { getAuditLogs } from '../services/auditService.js';
 import { listResidents, toggleResidentActiveStatus } from '../controllers/residentAdminController.js';
 
 const router = Router();
@@ -99,6 +118,35 @@ router.post('/technicians', requireAuth, requireRole([UserRole.ADMIN]), validate
     const tech = await createTechnician(input, req.user!.id);
     return res.status(201).json({ success: true, data: { technician: tech } });
   } catch (err) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
+    }
+    next(err);
+  }
+});
+
+router.post('/technicians/:id/account', requireAuth, requireRole([UserRole.ADMIN]), validateOriginCsrf, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const input = ProvisionTechnicianAccountSchema.parse(req.body);
+    const technician = await provisionTechnicianAccount(req.params.id, input, req.user!.id);
+    return res.status(200).json({ success: true, data: { technician } });
+  } catch (err) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
+    }
+    next(err);
+  }
+});
+
+router.patch('/technicians/:id', requireAuth, requireRole([UserRole.ADMIN]), validateOriginCsrf, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const input = UpdateTechnicianStatusSchema.parse(req.body);
+    const technician = await updateTechnicianStatus(req.params.id, input, req.user!.id);
+    return res.status(200).json({ success: true, data: { technician } });
+  } catch (err) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
+    }
     next(err);
   }
 });
@@ -112,17 +160,58 @@ router.get('/work-orders', requireAuth, requireRole([UserRole.ADMIN]), async (re
   }
 });
 
+router.get('/work-orders/:id', requireAuth, requireRole([UserRole.ADMIN]), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const workOrder = await getWorkOrderById(req.params.id, req.user!);
+    return res.status(200).json({ success: true, data: { workOrder } });
+  } catch (err) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
+    }
+    next(err);
+  }
+});
+
 router.post('/work-orders/assign', requireAuth, requireRole([UserRole.ADMIN]), validateOriginCsrf, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const input = AssignWorkOrderSchema.parse(req.body);
     const order = await assignWorkOrder(input, req.user!.id);
     return res.status(201).json({ success: true, data: { workOrder: order } });
   } catch (err: any) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
+    }
     if (err.statusCode === 404) {
       return res.status(404).json({ success: false, error: { message: err.message } });
     }
     if (err.message && err.message.includes('already has an active work order')) {
       return res.status(400).json({ success: false, error: { message: err.message } });
+    }
+    next(err);
+  }
+});
+
+router.post('/work-orders/:id/review', requireAuth, requireRole([UserRole.ADMIN]), validateOriginCsrf, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const input = AdminReviewWorkOrderSchema.parse(req.body);
+    const workOrder = await reviewWorkOrderRepair(req.params.id, req.user!, input);
+    return res.status(200).json({ success: true, data: { workOrder } });
+  } catch (err) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
+    }
+    next(err);
+  }
+});
+
+router.post('/work-orders/:id/reassign', requireAuth, requireRole([UserRole.ADMIN]), validateOriginCsrf, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const input = ReassignWorkOrderSchema.parse(req.body);
+    const workOrder = await reassignWorkOrder(req.params.id, input, req.user!.id);
+    return res.status(200).json({ success: true, data: { workOrder } });
+  } catch (err) {
+    if (err instanceof MaintenanceError) {
+      return res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
     }
     next(err);
   }

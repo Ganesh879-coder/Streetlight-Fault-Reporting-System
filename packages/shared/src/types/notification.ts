@@ -8,6 +8,12 @@ export type NotificationType =
   | 'RESOLVED'
   | 'REJECTED'
   | 'DUPLICATE'
+  | 'WORK_ORDER_ASSIGNED'
+  | 'WORK_ORDER_ACCEPTED'
+  | 'WORK_ORDER_DELAYED'
+  | 'REPAIR_SUBMITTED'
+  | 'REPAIR_APPROVED'
+  | 'REPAIR_RETURNED'
   | 'SYSTEM';
 
 export interface AppNotification {

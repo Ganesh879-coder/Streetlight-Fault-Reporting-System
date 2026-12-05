@@ -654,6 +654,21 @@ export async function updateReportStatusAdmin(
       );
     }
 
+    // Enforce Phase 5 Repair Approval Gate: legacy status update cannot resolve a report with an active work order
+    if (newStatus === ReportStatus.RESOLVED) {
+      const activeWo = await client.query(
+        `SELECT id, work_order_code, status FROM work_orders WHERE report_id = $1 AND status NOT IN ('CANCELLED', 'COMPLETED')`,
+        [reportId]
+      );
+      if ((activeWo.rowCount ?? 0) > 0) {
+        throw new ReportError(
+          409,
+          'WORK_ORDER_APPROVAL_REQUIRED',
+          `Complaint cannot bypass repair verification while Work Order ${activeWo.rows[0].work_order_code} (${activeWo.rows[0].status}) is active. Use the Admin Repair Review Queue.`
+        );
+      }
+    }
+
     // 3. Update report status and resolved_at timestamp
     const updateQuery = `
       UPDATE reports
@@ -765,6 +780,19 @@ export async function resolveReportAdmin(
         400,
         'INVALID_STATUS_TRANSITION',
         `Transition from '${currentStatus}' to 'RESOLVED' is not permitted. Permitted transitions from '${currentStatus}': [${allowedNext.join(', ')}]`
+      );
+    }
+
+    // Enforce Phase 5 Repair Approval Gate: legacy resolution endpoint cannot bypass active work orders
+    const activeWoRes = await client.query(
+      `SELECT id, work_order_code, status FROM work_orders WHERE report_id = $1 AND status NOT IN ('CANCELLED', 'COMPLETED')`,
+      [reportId]
+    );
+    if ((activeWoRes.rowCount ?? 0) > 0) {
+      throw new ReportError(
+        409,
+        'WORK_ORDER_APPROVAL_REQUIRED',
+        `Active Work Order ${activeWoRes.rows[0].work_order_code} (${activeWoRes.rows[0].status}) must be verified via the Repair Approval Gate before resolving this complaint.`
       );
     }
 

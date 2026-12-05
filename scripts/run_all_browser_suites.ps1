@@ -113,7 +113,8 @@ $suites = @(
     @{ Name = "2. Resident Portal Verification Suite (8 checks)"; Script = "scripts/test_resident_portal.mjs" },
     @{ Name = "3. Registration Fix Suite (7 checks)"; Script = "scripts/test_registration_fix.mjs" },
     @{ Name = "4. Phase 4 Admin Dashboard Suite (10 checks)"; Script = "scripts/test_phase4_verification.mjs" },
-    @{ Name = "5. Full End-to-End Verification Suite (5 checks)"; Script = "scripts/test_full_verification.mjs" }
+    @{ Name = "5. Full End-to-End Verification Suite (5 checks)"; Script = "scripts/test_full_verification.mjs" },
+    @{ Name = "6. Phase 5 Technician Portal & Inventory Suite (10 checks)"; Script = "scripts/test_phase5_technician.mjs" }
 )
 
 foreach ($s in $suites) {
@@ -151,4 +152,4 @@ if (-not $allPassed) {
     exit 1
 }
 
-Write-Output "`n=== ALL 5 PLAYWRIGHT BROWSER SUITES PASSED IN ISOLATION ==="
+Write-Output "`n=== ALL 6 PLAYWRIGHT BROWSER SUITES PASSED IN ISOLATION ==="

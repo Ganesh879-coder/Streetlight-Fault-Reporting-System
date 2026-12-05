@@ -8,6 +8,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResidentDashboard } from './pages/ResidentDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
+import { TechnicianDashboard } from './pages/TechnicianDashboard';
 import { CapturePage } from './pages/CapturePage';
 import { NewReportPage } from './pages/NewReportPage';
 import { ReportsPage } from './pages/ReportsPage';
@@ -39,10 +40,23 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated && user) {
       if (currentTab === 'login' || currentTab === 'register' || currentTab === 'home') {
-        setCurrentTab(user.role === UserRole.ADMIN ? 'admin' : 'resident');
+        setCurrentTab(
+          user.role === UserRole.ADMIN
+            ? 'admin'
+            : user.role === UserRole.TECHNICIAN
+              ? 'technician'
+              : 'resident'
+        );
       }
     } else if (!isAuthenticated && !isLoading) {
-      if (currentTab === 'admin' || currentTab === 'resident' || currentTab === 'new-report' || currentTab === 'reports' || currentTab === 'report-detail') {
+      if (
+        currentTab === 'admin' ||
+        currentTab === 'technician' ||
+        currentTab === 'resident' ||
+        currentTab === 'new-report' ||
+        currentTab === 'reports' ||
+        currentTab === 'report-detail'
+      ) {
         setCurrentTab('login');
       }
     }
@@ -107,6 +121,27 @@ const AppContent: React.FC = () => {
           );
         }
         return <AdminDashboard onNavigate={handleNavigate} />;
+
+      case 'technician':
+        if (!isAuthenticated) {
+          return <LoginPage onNavigate={handleNavigate} />;
+        }
+        if (user?.role !== UserRole.TECHNICIAN) {
+          return (
+            <div className="unauthorized-card">
+              <ShieldAlert size={48} color="var(--accent-rose)" style={{ marginBottom: 16 }} />
+              <h2>Technician Portal Access Denied</h2>
+              <p style={{ color: 'var(--text-secondary)', marginTop: 8, maxWidth: 450, margin: '8px auto 20px' }}>
+                Your current account possesses <strong>{user?.role}</strong> privileges. Only authorized
+                municipal maintenance technicians may view field work orders.
+              </p>
+              <button className="btn-secondary" onClick={() => handleNavigate('home')}>
+                Return to Overview
+              </button>
+            </div>
+          );
+        }
+        return <TechnicianDashboard />;
 
       case 'capture':
         return <CapturePage onNavigate={handleNavigate} />;

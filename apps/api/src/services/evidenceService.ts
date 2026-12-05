@@ -100,6 +100,25 @@ export async function createEvidence(
   }
 }
 
+async function canTechnicianAccessEvidence(evidenceId: string, userId: string): Promise<boolean> {
+  const res = await pool.query(
+    `SELECT 1
+     FROM work_orders w
+     JOIN technicians t ON w.technician_id = t.id
+     JOIN reports r ON w.report_id = r.id
+     WHERE t.user_id = $1
+       AND (
+         r.evidence_id = $2
+         OR r.repair_evidence_id = $2
+         OR w.before_evidence_id = $2
+         OR w.repair_evidence_id = $2
+       )
+     LIMIT 1`,
+    [userId, evidenceId]
+  );
+  return (res.rowCount ?? 0) > 0;
+}
+
 export async function getEvidenceById(evidenceId: string, user: User): Promise<EvidenceUpload> {
   const result = await pool.query(
     `SELECT id, user_id, mime_type, file_size_bytes, sha256_hash,
@@ -117,8 +136,10 @@ export async function getEvidenceById(evidenceId: string, user: User): Promise<E
 
   const row = result.rows[0];
 
-  // Enforce access control: Owner or Administrator only
-  if (row.user_id !== user.id && user.role !== UserRole.ADMIN) {
+  // Enforce access control: Owner, Administrator, or Assigned Technician only
+  const isOwnerOrAdmin = row.user_id === user.id || user.role === UserRole.ADMIN;
+  const isAssignedTech = user.role === UserRole.TECHNICIAN && (await canTechnicianAccessEvidence(evidenceId, user.id));
+  if (!isOwnerOrAdmin && !isAssignedTech) {
     throw new EvidenceError('Access denied: You are not authorized to view this evidence', 403, 'FORBIDDEN');
   }
 
@@ -140,8 +161,10 @@ export async function getEvidenceImageFile(
 
   const row = result.rows[0];
 
-  // Enforce access control
-  if (row.user_id !== user.id && user.role !== UserRole.ADMIN) {
+  // Enforce access control: Owner, Administrator, or Assigned Technician only
+  const isOwnerOrAdmin = row.user_id === user.id || user.role === UserRole.ADMIN;
+  const isAssignedTech = user.role === UserRole.TECHNICIAN && (await canTechnicianAccessEvidence(evidenceId, user.id));
+  if (!isOwnerOrAdmin && !isAssignedTech) {
     throw new EvidenceError('Access denied: You are not authorized to download this image', 403, 'FORBIDDEN');
   }
 

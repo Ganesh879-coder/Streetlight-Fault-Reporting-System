@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Lightbulb, MapPin, User, LogOut, LogIn, Camera, Bell, Settings } from 'lucide-react';
+import { Lightbulb, MapPin, User, LogOut, LogIn, Camera, Bell, Settings, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { UserRole } from '@streetlight-care/shared';
 import { NotificationDrawer } from './NotificationDrawer';
@@ -67,7 +67,7 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
           >
             Overview
           </button>
-          {isAuthenticated && (
+          {isAuthenticated && user?.role !== UserRole.TECHNICIAN && (
             <button
               className="header-nav-btn"
               id="desktop-nav-reports"
@@ -76,14 +76,16 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
               My Complaints
             </button>
           )}
-          <button
-            className="header-nav-btn header-nav-cta"
-            id="desktop-nav-capture"
-            onClick={() => onNavigate('new-report')}
-          >
-            <Camera size={14} />
-            <span>Report Fault</span>
-          </button>
+          {user?.role !== UserRole.TECHNICIAN && (
+            <button
+              className="header-nav-btn header-nav-cta"
+              id="desktop-nav-capture"
+              onClick={() => onNavigate('new-report')}
+            >
+              <Camera size={14} />
+              <span>Report Fault</span>
+            </button>
+          )}
           {isAuthenticated && user?.role === UserRole.ADMIN ? (
             <button
               className="header-nav-btn header-nav-admin"
@@ -92,6 +94,24 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
             >
               Admin Console
             </button>
+          ) : isAuthenticated && user?.role === UserRole.TECHNICIAN ? (
+            <>
+              <button
+                className="header-nav-btn header-nav-admin"
+                id="desktop-nav-technician"
+                onClick={() => onNavigate('technician')}
+              >
+                <Wrench size={14} />
+                <span>Technician Portal</span>
+              </button>
+              <button
+                className="header-nav-btn"
+                id="desktop-nav-map"
+                onClick={() => onNavigate('map')}
+              >
+                Status Map
+              </button>
+            </>
           ) : (
             <button
               className="header-nav-btn"
@@ -130,7 +150,15 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
                   title="Manage resident profile & settings"
                 >
                   <span className="user-pill-name">{user.fullName.split(' ')[0]}</span>
-                  <span className={`user-role-badge ${user.role === UserRole.ADMIN ? 'admin' : 'resident'}`}>
+                  <span
+                    className={`user-role-badge ${
+                      user.role === UserRole.ADMIN
+                        ? 'admin'
+                        : user.role === UserRole.TECHNICIAN
+                          ? 'admin'
+                          : 'resident'
+                    }`}
+                  >
                     {user.role}
                   </span>
                 </div>
@@ -179,7 +207,9 @@ export const Header: React.FC<HeaderProps> = ({ onNavigate }) => {
       <NotificationDrawer
         isOpen={isNotifOpen}
         onClose={() => setIsNotifOpen(false)}
-        onNavigateReport={(repId) => onNavigate('report-detail', repId)}
+        onNavigateReport={(repId) =>
+          onNavigate(user?.role === UserRole.TECHNICIAN ? 'technician' : 'report-detail', repId)
+        }
         onUnreadChange={(cnt) => setUnreadNotifCount(cnt)}
       />
 

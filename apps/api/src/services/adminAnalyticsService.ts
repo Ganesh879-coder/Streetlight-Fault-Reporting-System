@@ -78,8 +78,10 @@ export async function getComprehensiveAdminStats(): Promise<AdminComprehensiveSt
   const woRes = await pool.query(`
     SELECT
       COUNT(*)::int as total,
-      COUNT(*) FILTER (WHERE status IN ('ASSIGNED', 'IN_PROGRESS', 'AWAITING_VERIFICATION'))::int as active,
-      COUNT(*) FILTER (WHERE status = 'COMPLETED')::int as completed
+      COUNT(*) FILTER (WHERE status IN ('ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'DELAYED', 'AWAITING_VERIFICATION', 'RETURNED'))::int as active,
+      COUNT(*) FILTER (WHERE status = 'COMPLETED')::int as completed,
+      COUNT(*) FILTER (WHERE status = 'AWAITING_VERIFICATION')::int as awaiting_verification,
+      COUNT(*) FILTER (WHERE status = 'DELAYED')::int as delayed
     FROM work_orders
   `);
   const techRes = await pool.query(`SELECT COUNT(*)::int as total FROM technicians WHERE is_available = TRUE`);
@@ -118,6 +120,8 @@ export async function getComprehensiveAdminStats(): Promise<AdminComprehensiveSt
       totalWorkOrders: woRes.rows[0]?.total || 0,
       activeWorkOrders: woRes.rows[0]?.active || 0,
       completedWorkOrders: woRes.rows[0]?.completed || 0,
+      awaitingVerificationOrders: woRes.rows[0]?.awaiting_verification || 0,
+      delayedOrders: woRes.rows[0]?.delayed || 0,
       activeTechnicians: techRes.rows[0]?.total || 0,
     },
   };

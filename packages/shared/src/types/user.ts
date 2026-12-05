@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export enum UserRole {
   RESIDENT = 'RESIDENT',
+  TECHNICIAN = 'TECHNICIAN',
   ADMIN = 'ADMIN',
 }
 
@@ -14,6 +15,7 @@ export interface User {
   phone?: string;
   role: UserRole;
   isActive: boolean;
+  technicianId?: string;
   createdAt: string;
   updatedAt?: string;
 }
