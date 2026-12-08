@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-12-08T17:31:41.302437+00:00",
+  "torch_version": "2.15.0+cpu",
+  "torchvision_version": "0.29.2+cpu",
+  "models": [
+    {
+      "model_key": "mobilenet_v3_small_imagenet",
+      "model_name": "MobileNetV3-Small (ImageNet-1K)",
+      "model_version": "torchvision-IMAGENET1K_V1-onnx",
+      "architecture": "MobileNetV3-Small",
+      "task": "SCENE_CONTEXT_CLASSIFICATION",
+      "onnx_file": "mobilenet_v3_small_imagenet.onnx",
+      "labels_file": "imagenet_labels.json",
+      "file_size_bytes": 10181054,
+      "sha256": "f0286da6e086f7a77fe4f7cd0307d4f794bdcbef9fcca2da23e7e5b701aba664",
+      "license": "BSD-3-Clause (PyTorch / TorchVision)",
+      "source": "torchvision.models.mobilenet_v3_small (MobileNet_V3_Small_Weights.IMAGENET1K_V1)",
+      "supported_classes": [
+        "1000 ImageNet scene/object classes (spotlight, street_sign, pole, traffic_light, unrelated scenes)"
+      ],
+      "unsupported_classes": [
+        "streetlight_fault_outage_proof",
+        "streetlight_fault_flickering",
+        "energized_wiring_detection",
+        "belagavi_custom_pole_damage"
+      ],
+      "evaluation_status": "CALIBRATED_FOR_SCENE_AND_UNRELATED_FILTERING_ONLY"
+    },
+    {
+      "model_key": "ssdlite320_mobilenet_v3_large_coco",
+      "model_name": "SSDLite320-MobileNetV3-Large (COCO)",
+      "model_version": "torchvision-COCO_V1",
+      "architecture": "SSDLite320-MobileNetV3-Large",
+      "runtime_backend": "onnxruntime",
+      "task": "OBJECT_DETECTION_COCO",
+      "artifact_file": "ssdlite320_mobilenet_v3_large_coco.onnx",
+      "labels_file": "coco_labels.json",
+      "file_size_bytes": 14139266,
+      "sha256": "b81a3ee2351326d4a46b47ab1c361d332fbf064e57290902a14ab7adfb7638ca",
+      "license": "BSD-3-Clause (PyTorch / TorchVision) + CC-BY-4.0 (COCO classes)",
+      "source": "torchvision.models.detection.ssdlite320_mobilenet_v3_large (COCO_V1)",
+      "supported_classes": [
+        "traffic light",
+        "person",
+        "car",
+        "truck",
+        "motorcycle",
+        "bicycle",
+        "bus"
+      ],
+      "unsupported_classes": [
+        "streetlight_pole",
+        "damaged_pole",
+        "fallen_pole",
+        "missing_fixture",
+        "exposed_wiring"
+      ],
+      "evaluation_status": "NOT_EVALUATED_ON_BELAGAVI_POLE_DATASET"
+    }
+  ],
+  "custom_model_drop_in_path": "models/streetlight_custom.onnx",
+  "custom_model_status": "NOT_TRAINED (awaiting authorized Belagavi labeled streetlight dataset)"
+}

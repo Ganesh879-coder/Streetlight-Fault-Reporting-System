@@ -252,6 +252,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = () => {
             setNextStatus(ReportStatus.DUPLICATE);
             setStatusRemarks('Marked as duplicate of existing registered issue.');
           }}
+          onRequestMoreInfo={(r) => {
+            setStatusModalReport(r);
+            setNextStatus(ReportStatus.NEEDS_MORE_INFORMATION);
+            setStatusRemarks('Additional clear photograph requested to confirm fault visibility.');
+          }}
+          onAiUpdated={() => {
+            fetchStats();
+            fetchReportsQueue();
+          }}
         />
       )}
 

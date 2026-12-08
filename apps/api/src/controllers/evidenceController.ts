@@ -7,6 +7,8 @@ import {
   getEvidenceImageFile,
   EvidenceError,
 } from '../services/evidenceService.js';
+import { getAiConfig } from '../services/ai/aiConfig.js';
+import { runLocalQualityCheck } from '../services/ai/providers/localPythonVisionProvider.js';
 
 export async function uploadEvidence(req: Request, res: Response, next: NextFunction) {
   try {
@@ -36,10 +38,15 @@ export async function uploadEvidence(req: Request, res: Response, next: NextFunc
     // Security invariant: strictly bind evidence to authenticated user's ID
     const evidence = await createEvidence(req.user.id, req.file.buffer, parsedGeo);
 
+    // Best-effort non-blocking photographic quality guidance for residents (never blocks urgent hazard submissions)
+    const aiCfg = getAiConfig();
+    const qualityGuidance = await runLocalQualityCheck(req.file.buffer, evidence.mimeType, aiCfg);
+
     return res.status(201).json({
       success: true,
       data: {
         evidence,
+        qualityGuidance,
       },
       message: 'Streetlight evidence successfully staged for reporting.',
     });

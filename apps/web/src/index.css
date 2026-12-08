@@ -770,6 +770,7 @@ h1, h2, h3, h4, h5, h6 {
 .welcome-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
 }
@@ -4814,6 +4815,9 @@ h1, h2, h3, h4, h5, h6 {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 18px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .wo-card {
@@ -4937,4 +4941,93 @@ h1, h2, h3, h4, h5, h6 {
   .tech-workspace-grid {
     grid-template-columns: 1fr;
   }
+  .welcome-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .app-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .brand-wrapper {
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-icon-wrap {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 1rem;
+  }
+  .auth-header-actions {
+    min-width: 0;
+  }
+  .header-user-controls {
+    gap: 6px;
+  }
+  .user-pill {
+    padding: 3px 6px 3px 8px;
+    gap: 5px;
+  }
+  .user-pill-info {
+    gap: 4px;
+  }
+  .user-pill-name {
+    max-width: 52px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .user-role-badge {
+    font-size: 0.58rem;
+    padding: 1px 4px;
+  }
+}
+
+/* Phase 6 Real AI Admin Cards & Analytics Layout */
+.phase6-ai-header-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  background: rgba(14, 165, 233, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: var(--radius-lg);
+}
+
+.phase6-ai-triage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.phase6-ai-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.phase6-ai-analytics-card {
+  margin-top: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.phase6-ai-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
 }

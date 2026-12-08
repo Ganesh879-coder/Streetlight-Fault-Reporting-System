@@ -27,10 +27,10 @@ function Stop-ProjectOwnedPortProcess {
         }
     }
 
-    # First terminate tracked project wrapper/child PIDs if still active and node/cmd
+    # First terminate tracked project wrapper/child PIDs if still active and project runtime
     foreach ($tp in ($trackedPids | Select-Object -Unique)) {
         $proc = Get-Process -Id $tp -ErrorAction SilentlyContinue
-        if ($proc -and $proc.ProcessName -match '^(node|cmd|tsx|vite)$') {
+        if ($proc -and $proc.ProcessName -match '^(node|cmd|tsx|vite|python|python3|uvicorn)$') {
             & taskkill /T /F /PID $tp *>$null
         }
     }
@@ -41,7 +41,7 @@ function Stop-ProjectOwnedPortProcess {
         $proc = Get-Process -Id $p -ErrorAction SilentlyContinue
         if (-not $proc) { continue }
         $isTracked = $trackedPids -contains $p
-        $isProjectRuntime = $proc.ProcessName -match '^(node|cmd)$'
+        $isProjectRuntime = $proc.ProcessName -match '^(node|cmd|python|uvicorn)$'
         if ($isTracked -or $isProjectRuntime) {
             & taskkill /T /F /PID $p *>$null
         } else {
@@ -56,16 +56,20 @@ function Stop-ProjectOwnedPortProcess {
 }
 
 # 1. Stop Frontend (5173)
-Write-Host "[1/3] Stopping Vite Frontend (Port 5173)..." -ForegroundColor Cyan
+Write-Host "[1/4] Stopping Vite Frontend (Port 5173)..." -ForegroundColor Cyan
 Stop-ProjectOwnedPortProcess -Port 5173 -ServiceLabel "Frontend processes" -PidFiles @("web.pid", "web_port.pid")
 
 # 2. Stop Backend API (5000)
-Write-Host "[2/3] Stopping Express Backend API (Port 5000)..." -ForegroundColor Cyan
+Write-Host "[2/4] Stopping Express Backend API (Port 5000)..." -ForegroundColor Cyan
 Stop-ProjectOwnedPortProcess -Port 5000 -ServiceLabel "Backend API processes" -PidFiles @("api.pid", "api_port.pid")
 
-# 3. Gracefully Stop PostgreSQL (5432) for this cluster only
+# 3. Stop Local Python AI Service (8001)
+Write-Host "[3/4] Stopping Local Python AI Service (Port 8001)..." -ForegroundColor Cyan
+Stop-ProjectOwnedPortProcess -Port 8001 -ServiceLabel "Python AI service processes" -PidFiles @("ai.pid", "ai_port.pid")
+
+# 4. Gracefully Stop PostgreSQL (5432) for this cluster only
 if (-not $KeepPostgres) {
-    Write-Host "[3/3] Gracefully stopping PostgreSQL Database ($pgsqlData)..." -ForegroundColor Cyan
+    Write-Host "[4/4] Gracefully stopping PostgreSQL Database ($pgsqlData)..." -ForegroundColor Cyan
     if (Test-Path $pgCtl) {
         & $pgCtl -D "$pgsqlData" status *>$null
         if ($LASTEXITCODE -eq 0) {

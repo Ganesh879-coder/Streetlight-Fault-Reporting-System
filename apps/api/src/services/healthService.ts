@@ -2,6 +2,8 @@ import fs from 'fs';
 import { checkDbConnection } from '../database/pool.js';
 import { config } from '../config/index.js';
 import { HealthCheckResponse } from '@streetlight-care/shared';
+import { getAiConfig } from './ai/aiConfig.js';
+import { probeLocalAiServiceHealth } from './ai/providers/localPythonVisionProvider.js';
 
 const START_TIME = Date.now();
 
@@ -18,6 +20,14 @@ export async function getSystemHealth(): Promise<HealthCheckResponse> {
   } catch {
     storageAccessible = false;
   }
+
+  const aiCfg = getAiConfig();
+  const localAi = await probeLocalAiServiceHealth(aiCfg);
+  const aiStatus: 'ready' | 'degraded' =
+    aiCfg.providerMode === 'MOCK_TEST' ||
+    (aiCfg.providerMode === 'REAL_LOCAL' && localAi.reachable && localAi.modelsLoaded)
+      ? 'ready'
+      : 'degraded';
 
   const isDegraded = !dbStatus.connected || !storageAccessible;
 
@@ -38,8 +48,8 @@ export async function getSystemHealth(): Promise<HealthCheckResponse> {
         path: config.storage.dir,
       },
       aiEngine: {
-        provider: config.ai.provider,
-        status: 'ready',
+        provider: aiCfg.providerMode === 'REAL_LOCAL' ? 'real-local-onnx-cv-v1' : aiCfg.visionProvider,
+        status: aiStatus,
       },
     },
   };

@@ -66,7 +66,8 @@ $suites = @(
     "test/streetlights.test.ts",
     "test/residentPortal.test.ts",
     "test/maintenanceSecurity.test.ts",
-    "test/technicianPortal.test.ts"
+    "test/technicianPortal.test.ts",
+    "test/realAiIntegration.test.ts"
 )
 
 Set-Location (Join-Path $ProjectRoot "apps\api")

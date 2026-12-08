@@ -30,6 +30,20 @@ storage/private/*
 *.sql.bak
 database_schema_backup_phase4.sql
 
+# Python AI Service virtual environment, bytecode, raw datasets & binary weights
+apps/ai-service/.venv/
+apps/ai-service/models/*.onnx
+apps/ai-service/models/*.pt
+apps/ai-service/datasets/raw/*
+apps/ai-service/datasets/annotations/*
+apps/ai-service/datasets/train/*
+apps/ai-service/datasets/val/*
+apps/ai-service/datasets/test/*
+!apps/ai-service/datasets/*/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/
+
 # IDE & OS
 .vscode/
 .idea/

@@ -60,6 +60,11 @@ export const NewReportPage: React.FC<NewReportPageProps> = ({
   const [evidencePreviewUrl, setEvidencePreviewUrl] = useState<string | null>(
     initialStagedEvidence ? `/api/v1/evidence/${initialStagedEvidence.id}/image` : null
   );
+  const [qualityGuidance, setQualityGuidance] = useState<{
+    suitableForAnalysis: boolean;
+    warnings: string[];
+    additionalEvidenceRecommended: boolean;
+  } | null>(null);
   const [isUploadingEvidence, setIsUploadingEvidence] = useState<boolean>(false);
   const [evidenceUploadError, setEvidenceUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -300,6 +305,7 @@ export const NewReportPage: React.FC<NewReportPageProps> = ({
       }
 
       setEvidence(data.data.evidence);
+      setQualityGuidance(data.data.qualityGuidance || null);
       setEvidencePreviewUrl(URL.createObjectURL(file));
       setLatitude(data.data.evidence.latitude);
       setLongitude(data.data.evidence.longitude);
@@ -626,6 +632,7 @@ export const NewReportPage: React.FC<NewReportPageProps> = ({
                       className="btn-secondary btn-sm"
                       onClick={() => {
                         setEvidence(null);
+                        setQualityGuidance(null);
                         setEvidencePreviewUrl(null);
                       }}
                     >
@@ -642,6 +649,30 @@ export const NewReportPage: React.FC<NewReportPageProps> = ({
                   </div>
                 </div>
               </div>
+
+              {qualityGuidance && (qualityGuidance.warnings.length > 0 || qualityGuidance.additionalEvidenceRecommended) && (
+                <div
+                  id="resident-quality-guidance-banner"
+                  className="alert-box mt-3"
+                  style={{
+                    background: 'rgba(245, 158, 11, 0.1)',
+                    borderColor: 'rgba(245, 158, 11, 0.45)',
+                    color: '#fde68a',
+                    fontSize: '0.82rem',
+                  }}
+                >
+                  <AlertTriangle size={18} color="#f59e0b" />
+                  <div>
+                    <strong>Photo Quality Advisory (Urgent reports can still be submitted):</strong>
+                    <ul style={{ margin: '4px 0 0 16px' }}>
+                      {qualityGuidance.warnings.map((w, idx) => (
+                        <li key={idx}>{w}</li>
+                      ))}
+                      <li>Include the full streetlight pole from a safe public distance when possible. Never approach exposed wires.</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="upload-dropzone mt-4">

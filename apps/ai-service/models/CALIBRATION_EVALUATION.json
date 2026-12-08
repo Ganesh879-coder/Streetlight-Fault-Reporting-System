@@ -1,0 +1,51 @@
+{
+  "evaluation_scope": "CONTROLLED_CALIBRATION_FIXTURES (NOT FIELD BELAGAVI DATASET)",
+  "belagavi_field_accuracy": "NOT_EVALUATED (awaiting labeled field photographs)",
+  "calibration_samples_count": 17,
+  "suitability_confusion_matrix": {
+    "tp": 8,
+    "fp": 0,
+    "tn": 6,
+    "fn": 0
+  },
+  "suitability_metrics": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0
+  },
+  "latency_ms": {
+    "mean": 420.0,
+    "p95": 566.71,
+    "max": 586.63
+  },
+  "process_memory_rss_mb": 183.94,
+  "per_group_summary": {
+    "daytime_suitable": {
+      "count": 4,
+      "avg_ms": 555.14,
+      "suitable_true": 4
+    },
+    "nighttime_suitable": {
+      "count": 4,
+      "avg_ms": 437.6,
+      "suitable_true": 4
+    },
+    "pitch_black_unsuitable": {
+      "count": 3,
+      "avg_ms": 322.87,
+      "suitable_true": 0
+    },
+    "blurry_unsuitable": {
+      "count": 3,
+      "avg_ms": 491.87,
+      "suitable_true": 0
+    },
+    "document_overexposed_or_unrelated": {
+      "count": 3,
+      "avg_ms": 241.6,
+      "suitable_true": 3
+    }
+  }
+}

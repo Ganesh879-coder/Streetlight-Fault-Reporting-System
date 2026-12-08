@@ -40,10 +40,19 @@ try {
     Write-Host "    Status:   OFFLINE (Unreachable on port 5173)" -ForegroundColor Red
 }
 
-# 4. Port Table
+# 4. Local Python AI Service Status
+Write-Host "`n[4] Local Python AI Service (Port 8001):" -ForegroundColor Cyan
+try {
+    $aiRes = Invoke-RestMethod -Uri "http://127.0.0.1:8001/health" -TimeoutSec 2 -ErrorAction Stop
+    Write-Host ("    Status:   ONLINE (" + $aiRes.status + ", models_loaded=" + $aiRes.models_loaded + ", RAM=" + $aiRes.memory_rss_mb + " MB)") -ForegroundColor Green
+} catch {
+    Write-Host "    Status:   OFFLINE (Manual verification fallback active)" -ForegroundColor Yellow
+}
+
+# 5. Port Table
 Write-Host "`n----------------------------------------------------------------------" -ForegroundColor Gray
 Write-Host "Active Port Assignments:" -ForegroundColor Gray
-Get-NetTCPConnection -LocalPort 5432, 5000, 5173 -State Listen -ErrorAction SilentlyContinue | Format-Table -Property LocalPort, State, OwningProcess -AutoSize
+Get-NetTCPConnection -LocalPort 5432, 5000, 5173, 8001 -State Listen -ErrorAction SilentlyContinue | Format-Table -Property LocalPort, State, OwningProcess -AutoSize
 
 Write-Host "======================================================================" -ForegroundColor Gray
 Write-Host "To start all services, run: START-STREETLIGHT-CARE.bat"

@@ -1,15 +1,58 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
   FileSpreadsheet,
+  Bot,
+  Download,
 } from 'lucide-react';
-import { AdminComprehensiveStats } from '@streetlight-care/shared';
+import { AdminComprehensiveStats, AiAnalyticsSummary } from '@streetlight-care/shared';
 
 interface AdminAnalyticsTabProps {
   stats: AdminComprehensiveStats | null;
 }
 
 export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({ stats }) => {
+  const [aiStats, setAiStats] = useState<AiAnalyticsSummary | null>(null);
+  const [isExportingAi, setIsExportingAi] = useState(false);
+
+  useEffect(() => {
+    const fetchAiStats = async () => {
+      try {
+        const res = await fetch('/api/v1/admin/ai/analytics', { credentials: 'include' });
+        const json = await res.json();
+        if (json.success && json.data?.analytics) {
+          setAiStats(json.data.analytics);
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    };
+    fetchAiStats();
+  }, []);
+
+  const handleExportDeidentifiedAiDataset = async () => {
+    setIsExportingAi(true);
+    try {
+      const res = await fetch('/api/v1/admin/ai/feedback-export', { credentials: 'include' });
+      const json = await res.json();
+      if (json.success && json.data) {
+        const blob = new Blob([JSON.stringify(json.data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute(
+          'download',
+          `Streetlight_Care_Deidentified_AI_Feedback_${new Date().toISOString().substring(0, 10)}.json`
+        );
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    } finally {
+      setIsExportingAi(false);
+    }
+  };
+
   const handleExportFullCSV = () => {
     if (!stats) return;
     const content = [
@@ -54,7 +97,7 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({ stats }) =
             Civic Analytics & Decision Support
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Database-backed operational intelligence, ward performance, and exportable reports.
+            Database-backed operational intelligence, ward performance, AI telemetry, and exportable reports.
           </p>
         </div>
         <button
@@ -93,6 +136,104 @@ export const AdminAnalyticsTab: React.FC<AdminAnalyticsTabProps> = ({ stats }) =
           </p>
           <p className="text-[11px] text-slate-400 mt-1">Synthetic demonstration technicians configured for Belagavi pilot</p>
         </div>
+      </div>
+
+      {/* Phase 6: Database-Derived AI Analytics Section */}
+      <div className="phase6-ai-analytics-card" id="admin-ai-analytics-panel">
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: 12, borderBottom: '1px solid var(--border-color)' }}>
+          <div>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Bot size={17} style={{ color: '#38bdf8' }} />
+              AI Pipeline Telemetry & Human Agreement Metrics
+            </h3>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: 3 }}>
+              Derived exclusively from PostgreSQL `ai_analysis`, `ai_jobs`, and `ai_feedback_history`. Administrator agreement is distinct from independent held-out dataset accuracy.
+            </p>
+          </div>
+          <button
+            id="btn-export-ai-feedback"
+            type="button"
+            disabled={isExportingAi}
+            onClick={handleExportDeidentifiedAiDataset}
+            className="btn-secondary"
+            style={{ fontSize: '0.76rem', padding: '7px 12px', flexShrink: 0 }}
+          >
+            <Download size={13} /> {isExportingAi ? 'Exporting...' : 'Export De-identified AI Feedback (JSON)'}
+          </button>
+        </div>
+
+        <div className="phase6-ai-kpi-grid">
+          <div className="tech-stat-tile">
+            <span className="tech-stat-label" style={{ display: 'block' }}>Total Analyses</span>
+            <strong className="tech-stat-value">{aiStats?.totalAnalyses ?? 0}</strong>
+            <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+              Real: {aiStats?.realInferenceCount ?? 0} • Mock: {aiStats?.mockBaselineCount ?? 0}
+            </span>
+          </div>
+          <div className="tech-stat-tile">
+            <span className="tech-stat-label" style={{ display: 'block' }}>Pending / Failed Jobs</span>
+            <strong className="tech-stat-value">
+              {aiStats?.pendingJobs ?? 0} / {aiStats?.failedAnalyses ?? 0}
+            </strong>
+            <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+              Manual Review Cases: {aiStats?.manualReviewCases ?? 0}
+            </span>
+          </div>
+          <div className="tech-stat-tile">
+            <span className="tech-stat-label" style={{ display: 'block' }}>Possible Duplicates</span>
+            <strong className="tech-stat-value" style={{ color: '#fbbf24' }}>{aiStats?.possibleDuplicates ?? 0}</strong>
+            <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+              Avg Duration: {aiStats?.avgProcessingDurationMs !== null && aiStats?.avgProcessingDurationMs !== undefined ? `${aiStats.avgProcessingDurationMs} ms` : 'N/A'}
+            </span>
+          </div>
+          <div className="tech-stat-tile">
+            <span className="tech-stat-label" style={{ display: 'block' }}>Admin Agreement vs Corrections</span>
+            <strong className="tech-stat-value" style={{ color: '#34d399' }}>
+              {aiStats?.adminAgreementCount ?? 0} / {aiStats?.adminCorrectionCount ?? 0}
+            </strong>
+            <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: 4 }}>
+              Human agreement (not held-out test accuracy)
+            </span>
+          </div>
+        </div>
+
+        {aiStats && aiStats.modelDistribution.length > 0 && (
+          <div className="admin-table-container">
+            <table className="admin-reports-table">
+              <thead>
+                <tr>
+                  <th>Model Name</th>
+                  <th>Version</th>
+                  <th>Type</th>
+                  <th>Recorded Analyses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {aiStats.modelDistribution.map((m, idx) => (
+                  <tr key={idx}>
+                    <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{m.modelName}</td>
+                    <td style={{ fontFamily: 'monospace', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{m.modelVersion}</td>
+                    <td>
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: '9999px',
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          background: m.isMock ? 'rgba(148,163,184,0.18)' : 'rgba(16,185,129,0.18)',
+                          color: m.isMock ? '#cbd5e1' : '#6ee7b7',
+                        }}
+                      >
+                        {m.isMock ? 'MOCK_BASELINE' : 'REAL_LOCAL'}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{m.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

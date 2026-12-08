@@ -72,8 +72,58 @@ if ($pgReady) {
     }
 }
 
+# 2.5 Check and start Local Python AI Service (Port 8001, non-blocking fallback)
+Write-Host "[2/5] Checking Local Python AI Service (Port 8001)..." -ForegroundColor Cyan
+$aiRunning = $false
+try {
+    $aiHealth = Invoke-RestMethod -Uri "http://127.0.0.1:8001/health" -TimeoutSec 2 -ErrorAction Stop
+    if ($aiHealth.status -eq "ok") { $aiRunning = $true }
+} catch {}
+
+if ($aiRunning) {
+    Write-Host "      Python AI Service is already running on http://127.0.0.1:8001." -ForegroundColor Green
+} else {
+    $aiDir = Join-Path $ProjectRoot "apps\ai-service"
+    $aiPy = Join-Path $aiDir ".venv\Scripts\python.exe"
+    if (Test-Path $aiPy) {
+        Write-Host "      Starting Local Python AI Service (ONNX/OpenCV on 127.0.0.1:8001)..." -ForegroundColor Yellow
+        $psiAi = New-Object System.Diagnostics.ProcessStartInfo
+        $psiAi.FileName = "cmd.exe"
+        $psiAi.Arguments = "/c cd /d `"$aiDir`" && `"$aiPy`" -m uvicorn app.main:app --host 127.0.0.1 --port 8001"
+        $psiAi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Minimized
+        $psiAi.UseShellExecute = $true
+        $startedAi = [System.Diagnostics.Process]::Start($psiAi)
+        if ($startedAi) {
+            Set-Content -Path (Join-Path $pidDir "ai.pid") -Value $startedAi.Id
+        }
+
+        for ($i = 1; $i -le 15; $i++) {
+            Start-Sleep -Seconds 1
+            try {
+                $ah = Invoke-RestMethod -Uri "http://127.0.0.1:8001/health" -TimeoutSec 2 -ErrorAction Stop
+                if ($ah.status -eq "ok") {
+                    $aiRunning = $true
+                    $listen8001 = Get-NetTCPConnection -LocalPort 8001 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty OwningProcess
+                    if ($listen8001) {
+                        Set-Content -Path (Join-Path $pidDir "ai_port.pid") -Value $listen8001
+                    }
+                    break
+                }
+            } catch {}
+        }
+
+        if ($aiRunning) {
+            Write-Host "      Local Python AI Service is ready (models_loaded=$($ah.models_loaded))." -ForegroundColor Green
+        } else {
+            Write-Host "      [WARNING] Python AI Service did not start cleanly; Express API will fall back to Manual Review mode." -ForegroundColor Yellow
+        }
+    } else {
+        Write-Host "      [WARNING] Python AI venv not found at $aiPy; running in Manual Review fallback mode." -ForegroundColor Yellow
+    }
+}
+
 # 3. Check and start Express Backend API
-Write-Host "[2/4] Checking Express Backend API (Port 5000)..." -ForegroundColor Cyan
+Write-Host "[3/5] Checking Express Backend API (Port 5000)..." -ForegroundColor Cyan
 $apiRunning = $false
 try {
     $res = Invoke-RestMethod -Uri "http://localhost:5000/api/v1/health" -TimeoutSec 2 -ErrorAction Stop
@@ -90,7 +140,7 @@ if ($apiRunning) {
 
     $psiApi = New-Object System.Diagnostics.ProcessStartInfo
     $psiApi.FileName = "cmd.exe"
-    $psiApi.Arguments = "/c cd /d `"$apiDir`" && npm run dev"
+    $psiApi.Arguments = "/c cd /d `"$apiDir`" && set AI_PROVIDER_MODE=REAL_LOCAL&& set AI_SERVICE_URL=http://127.0.0.1:8001&& npm run dev"
     $psiApi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Minimized
     $psiApi.UseShellExecute = $true
     $startedApi = [System.Diagnostics.Process]::Start($psiApi)
@@ -122,7 +172,7 @@ if ($apiRunning) {
 }
 
 # 4. Check and start Vite Web Frontend
-Write-Host "[3/4] Checking Vite Frontend (Port 5173)..." -ForegroundColor Cyan
+Write-Host "[4/5] Checking Vite Frontend (Port 5173)..." -ForegroundColor Cyan
 $webRunning = $false
 try {
     $res = Invoke-WebRequest -Uri "http://localhost:5173" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
@@ -172,10 +222,10 @@ if ($webRunning) {
 
 # 5. Launch Browser
 if (-not $NoBrowser) {
-    Write-Host "[4/4] Launching Streetlight Care in your default browser..." -ForegroundColor Cyan
+    Write-Host "[5/5] Launching Streetlight Care in your default browser..." -ForegroundColor Cyan
     Start-Process "http://localhost:5173"
 } else {
-    Write-Host "[4/4] Skipping browser launch (-NoBrowser)." -ForegroundColor Gray
+    Write-Host "[5/5] Skipping browser launch (-NoBrowser)." -ForegroundColor Gray
 }
 
 Write-Host ""
@@ -185,6 +235,7 @@ Write-Host "====================================================================
 Write-Host "  * Web Application:  http://localhost:5173"
 Write-Host "  * Backend API:      http://localhost:5000"
 Write-Host "  * API Health:       http://localhost:5000/api/v1/health"
+Write-Host "  * Python AI Engine: http://127.0.0.1:8001/health"
 Write-Host "  * PostgreSQL:       127.0.0.1:5432"
 Write-Host ""
 Write-Host "  To stop all services gracefully, run: STOP-STREETLIGHT-CARE.bat" -ForegroundColor Yellow

@@ -170,13 +170,56 @@ export async function adminReviewAiAnalysis(req: Request, res: Response, next: N
       reportId,
       req.user.id,
       parsed.reviewState,
-      parsed.remarks
+      parsed.remarks,
+      {
+        feedbackCategory: parsed.feedbackCategory,
+        correctedCategory: parsed.correctedCategory,
+        overridePrediction: parsed.overridePrediction,
+      }
     );
 
     return res.status(200).json({
       success: true,
       data: { analysis: updated },
       message: `Administrator human review saved with state '${parsed.reviewState}'.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminGetAiAnalytics(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user || req.user.role !== UserRole.ADMIN) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Administrator authorization required.' },
+      });
+    }
+    const analytics = await aiPipelineService.getAiAnalyticsSummary();
+    return res.status(200).json({ success: true, data: { analytics } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function adminExportAiFeedback(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user || req.user.role !== UserRole.ADMIN) {
+      return res.status(403).json({
+        success: false,
+        error: { code: 'FORBIDDEN', message: 'Administrator authorization required.' },
+      });
+    }
+    const records = await aiPipelineService.exportDeidentifiedFeedbackRecords();
+    return res.status(200).json({
+      success: true,
+      data: {
+        exportedAt: new Date().toISOString(),
+        deidentified: true,
+        count: records.length,
+        records,
+      },
     });
   } catch (error) {
     next(error);

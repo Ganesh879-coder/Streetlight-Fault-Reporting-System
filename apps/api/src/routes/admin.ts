@@ -20,7 +20,11 @@ import {
   adminGetReportAiAnalysis,
   adminRetryAiAnalysis,
   adminReviewAiAnalysis,
+  adminGetAiAnalytics,
+  adminExportAiFeedback,
 } from '../controllers/aiController.js';
+import { getAiConfig } from '../services/ai/aiConfig.js';
+import { probeLocalAiServiceHealth } from '../services/ai/providers/localPythonVisionProvider.js';
 import { getComprehensiveAdminStats } from '../services/adminAnalyticsService.js';
 import {
   listTechnicians,
@@ -101,6 +105,21 @@ router.post(
   validateOriginCsrf,
   adminReviewAiAnalysis
 );
+router.get('/ai/analytics', requireAuth, requireRole([UserRole.ADMIN]), adminGetAiAnalytics);
+router.get('/ai/feedback-export', requireAuth, requireRole([UserRole.ADMIN]), adminExportAiFeedback);
+router.get('/ai/status', requireAuth, requireRole([UserRole.ADMIN]), async (_req, res) => {
+  const cfg = getAiConfig();
+  const localHealth = await probeLocalAiServiceHealth(cfg);
+  return res.status(200).json({
+    success: true,
+    data: {
+      providerMode: cfg.providerMode,
+      visionProvider: cfg.visionProvider,
+      visionModel: cfg.visionModel,
+      localAiService: localHealth,
+    },
+  });
+});
 
 // Maintenance & Technicians Endpoints
 router.get('/technicians', requireAuth, requireRole([UserRole.ADMIN]), async (req: Request, res: Response, next: NextFunction) => {

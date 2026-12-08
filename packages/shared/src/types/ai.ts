@@ -77,6 +77,73 @@ export enum AuthenticityRiskLevel {
 
 export const AuthenticityRiskLevelSchema = z.nativeEnum(AuthenticityRiskLevel);
 
+export enum AiAssessmentOutcome {
+  LIKELY_RELEVANT = 'LIKELY_RELEVANT',
+  NEEDS_MANUAL_REVIEW = 'NEEDS_MANUAL_REVIEW',
+  POSSIBLE_DUPLICATE = 'POSSIBLE_DUPLICATE',
+  INSUFFICIENT_EVIDENCE = 'INSUFFICIENT_EVIDENCE',
+  POSSIBLE_VISIBLE_HAZARD = 'POSSIBLE_VISIBLE_HAZARD',
+  ANALYSIS_UNAVAILABLE = 'ANALYSIS_UNAVAILABLE',
+}
+
+export const AiAssessmentOutcomeSchema = z.nativeEnum(AiAssessmentOutcome);
+
+export enum AiFeedbackCategory {
+  CORRECT_PREDICTION = 'CORRECT_PREDICTION',
+  INCORRECT_PREDICTION = 'INCORRECT_PREDICTION',
+  INCORRECT_CATEGORY = 'INCORRECT_CATEGORY',
+  MISSED_VISIBLE_FAULT = 'MISSED_VISIBLE_FAULT',
+  FALSE_DUPLICATE_MATCH = 'FALSE_DUPLICATE_MATCH',
+  INSUFFICIENT_EVIDENCE = 'INSUFFICIENT_EVIDENCE',
+  INCORRECT_OBJECT_DETECTION = 'INCORRECT_OBJECT_DETECTION',
+  MODEL_UNAVAILABLE_MANUAL = 'MODEL_UNAVAILABLE_MANUAL',
+}
+
+export const AiFeedbackCategorySchema = z.nativeEnum(AiFeedbackCategory);
+
+// ==========================================
+// Phase 6 Quality & Detection Schemas
+// ==========================================
+
+export const ImageQualityAssessmentSchema = z.object({
+  qualityScore: z.number().min(0).max(1),
+  widthPx: z.number().int().min(0),
+  heightPx: z.number().int().min(0),
+  format: z.string().max(40),
+  brightnessMean: z.number().min(0).max(255),
+  brightnessLevel: z.enum(['PITCH_BLACK', 'DARK_NIGHT', 'NORMAL', 'OVEREXPOSED']),
+  blurScore: z.number().min(0),
+  blurLevel: z.enum(['SHARP', 'ACCEPTABLE', 'BLURRY']),
+  compressionScore: z.number().min(0).max(1),
+  isLegitimateNightScene: z.boolean(),
+  suitableForAnalysis: z.boolean(),
+  warnings: z.array(z.string().max(300)),
+  additionalEvidenceRecommended: z.boolean(),
+});
+
+export type ImageQualityAssessment = z.infer<typeof ImageQualityAssessmentSchema>;
+
+export const DetectedObjectBoxSchema = z.object({
+  className: z.string().max(100),
+  canonicalCategory: z.string().max(100),
+  bbox: z.object({
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    width: z.number().min(0).max(1),
+    height: z.number().min(0).max(1),
+    xMinPx: z.number().min(0),
+    yMinPx: z.number().min(0),
+    xMaxPx: z.number().min(0),
+    yMaxPx: z.number().min(0),
+  }),
+  score: z.number().min(0).max(1),
+  modelName: z.string().max(120),
+  modelVersion: z.string().max(100),
+  isExactStreetlightClass: z.boolean().default(false),
+});
+
+export type DetectedObjectBox = z.infer<typeof DetectedObjectBoxSchema>;
+
 // ==========================================
 // Component Findings Schemas
 // ==========================================
@@ -94,6 +161,15 @@ export const VisionFindingSchema = z.object({
   analyzedAt: z.string(),
   state: VisionAnalysisStateSchema,
   errorDetails: z.string().nullable().optional(),
+  modelVersion: z.string().max(100).optional(),
+  inferenceDurationMs: z.number().min(0).optional(),
+  qualityAssessment: ImageQualityAssessmentSchema.optional(),
+  detectedObjects: z.array(DetectedObjectBoxSchema).optional(),
+  unsupportedClasses: z.array(z.string()).optional(),
+  predictedOutcomeClass: z.string().max(60).optional(),
+  assessmentOutcome: AiAssessmentOutcomeSchema.optional(),
+  uncertaintyReasons: z.array(z.string().max(400)).optional(),
+  recommendedAction: z.string().max(400).optional(),
 });
 
 export type VisionFinding = z.infer<typeof VisionFindingSchema>;
@@ -129,6 +205,11 @@ export const DuplicateFindingSchema = z.object({
   exactMatchReportCode: z.string().nullable().optional(),
   perceptualMatches: z.array(PerceptualMatchCandidateSchema),
   evaluationState: z.enum(['EVALUATED', 'NO_CANDIDATES', 'INCONCLUSIVE', 'FAILED']),
+  matchingAssetPoleNumber: z.string().nullable().optional(),
+  sameAssetActiveCount: z.number().int().min(0).optional(),
+  sameAssetRecentReportIds: z.array(z.string().uuid()).optional(),
+  likelyRepeatedFaultNotDuplicate: z.boolean().optional(),
+  assessmentReasons: z.array(z.string()).optional(),
 });
 
 export type DuplicateFinding = z.infer<typeof DuplicateFindingSchema>;
@@ -175,8 +256,39 @@ export interface AiAnalysis {
   reviewedAt?: string | null;
   reviewRemarks?: string | null;
   rawProviderResponse?: Record<string, unknown>;
+  providerName?: string;
+  modelName?: string | null;
+  modelVersion?: string | null;
+  analysisStatus?: string;
+  assessmentOutcome?: AiAssessmentOutcome | string | null;
+  qualityMetrics?: ImageQualityAssessment | Record<string, unknown> | null;
+  detectedObjects?: DetectedObjectBox[];
+  predictedClass?: string | null;
+  uncertaintyReasons?: string[];
+  recommendedAction?: string | null;
+  processingDurationMs?: number | null;
+  errorInfo?: string | null;
+  feedbackCategory?: AiFeedbackCategory | string | null;
+  correctedFaultCategory?: FaultCategory | null;
+  isMockBaseline?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AiAnalyticsSummary {
+  totalAnalyses: number;
+  successfulAnalyses: number;
+  failedAnalyses: number;
+  pendingJobs: number;
+  manualReviewCases: number;
+  possibleDuplicates: number;
+  adminAgreementCount: number;
+  adminCorrectionCount: number;
+  avgProcessingDurationMs: number | null;
+  modelDistribution: Array<{ modelName: string; modelVersion: string; count: number; isMock: boolean }>;
+  feedbackBreakdown: Array<{ feedbackCategory: string; count: number }>;
+  realInferenceCount: number;
+  mockBaselineCount: number;
 }
 
 export interface AiJobRecord {
@@ -205,6 +317,9 @@ export const ReviewAiAnalysisSchema = z.object({
     AiReviewState.REJECTED,
   ]),
   remarks: z.string().min(3, 'Review remarks must be at least 3 characters').max(1000),
+  feedbackCategory: AiFeedbackCategorySchema.optional(),
+  correctedCategory: FaultCategorySchema.optional(),
+  overridePrediction: z.boolean().optional(),
 });
 
 export type ReviewAiAnalysisInput = z.infer<typeof ReviewAiAnalysisSchema>;
