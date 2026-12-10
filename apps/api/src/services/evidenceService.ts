@@ -1,8 +1,6 @@
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import { pool } from '../database/pool.js';
-import { config } from '../config/index.js';
+import { getPrivateStorageProvider, StorageReadResult } from './storage/storageProvider.js';
 import { validateImageBuffer } from '../utils/imageValidator.js';
 import {
   User,
@@ -41,16 +39,12 @@ export async function createEvidence(
 
   // 3. Generate secure random UUID storage filename (never trust client filename)
   const storageFilename = `${crypto.randomUUID()}.${validation.detectedExtension}`;
-  const absoluteStoragePath = path.join(config.storage.dir, storageFilename);
+  const storage = getPrivateStorageProvider();
 
-  // Ensure storage dir exists
-  if (!fs.existsSync(config.storage.dir)) {
-    fs.mkdirSync(config.storage.dir, { recursive: true });
-  }
-
-  // 4. Write image to private storage
+  // 4. Write image to configured private storage (local disk or Supabase private bucket)
+  const safeMimeType = validation.detectedMimeType || 'image/png';
   try {
-    fs.writeFileSync(absoluteStoragePath, buffer);
+    await storage.putObject(storageFilename, buffer, safeMimeType);
   } catch (err) {
     throw new EvidenceError('Failed to persist evidence image to private storage', 500, 'STORAGE_WRITE_ERROR');
   }
@@ -88,13 +82,11 @@ export async function createEvidence(
     const row = result.rows[0];
     return formatEvidenceRow(row);
   } catch (dbErr) {
-    // Clean up file if database insertion fails
-    if (fs.existsSync(absoluteStoragePath)) {
-      try {
-        fs.unlinkSync(absoluteStoragePath);
-      } catch {
-        // Ignore unlink failure
-      }
+    // Roll back persisted object if database insertion fails
+    try {
+      await storage.deleteObject(storageFilename);
+    } catch {
+      // Best-effort cleanup
     }
     throw dbErr;
   }
@@ -149,7 +141,7 @@ export async function getEvidenceById(evidenceId: string, user: User): Promise<E
 export async function getEvidenceImageFile(
   evidenceId: string,
   user: User
-): Promise<{ filePath: string; mimeType: string; fileSizeBytes: number }> {
+): Promise<{ readResult: StorageReadResult; mimeType: string; fileSizeBytes: number }> {
   const result = await pool.query(
     'SELECT user_id, storage_path, mime_type, file_size_bytes FROM evidence_uploads WHERE id = $1',
     [evidenceId]
@@ -168,13 +160,16 @@ export async function getEvidenceImageFile(
     throw new EvidenceError('Access denied: You are not authorized to download this image', 403, 'FORBIDDEN');
   }
 
-  const absolutePath = path.join(config.storage.dir, row.storage_path);
-  if (!fs.existsSync(absolutePath)) {
+  const storage = getPrivateStorageProvider();
+  let readResult: StorageReadResult;
+  try {
+    readResult = await storage.getObjectForStreaming(row.storage_path);
+  } catch {
     throw new EvidenceError('Evidence file missing on server storage', 404, 'FILE_NOT_FOUND');
   }
 
   return {
-    filePath: absolutePath,
+    readResult,
     mimeType: row.mime_type,
     fileSizeBytes: parseInt(row.file_size_bytes, 10),
   };

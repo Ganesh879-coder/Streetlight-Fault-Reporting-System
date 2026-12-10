@@ -135,8 +135,9 @@ def test_invalid_images_and_security_guards():
     finally:
         vision_engine.manifest = orig_manifest
 
-    # Shared-secret protection enforcement when configured
+    # Shared-secret protection enforcement when configured & fail-closed in production without secret
     orig_secret = settings.shared_secret
+    orig_env = settings.environment
     settings.shared_secret = "unit-test-secret"
     try:
         unauth = client.post("/quality-check", files={"image": ("ok.png", _make_daytime_pole_scene(), "image/png")})
@@ -147,8 +148,15 @@ def test_invalid_images_and_security_guards():
             headers={"X-AI-Service-Token": "unit-test-secret"},
         )
         assert auth.status_code == 200
+
+        # In production without shared_secret, endpoint fails closed with 503
+        settings.environment = "production"
+        settings.shared_secret = ""
+        misconfigured = client.post("/quality-check", files={"image": ("ok.png", _make_daytime_pole_scene(), "image/png")})
+        assert misconfigured.status_code == 503
     finally:
         settings.shared_secret = orig_secret
+        settings.environment = orig_env
 
 
 def test_real_onnx_inference_and_honest_limitations():

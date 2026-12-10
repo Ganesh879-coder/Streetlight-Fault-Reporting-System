@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { UserRole, EvidenceUpload } from '@streetlight-care/shared';
 import { Header } from './components/Header';
@@ -7,14 +7,27 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResidentDashboard } from './pages/ResidentDashboard';
-import { AdminDashboard } from './pages/AdminDashboard';
-import { TechnicianDashboard } from './pages/TechnicianDashboard';
 import { CapturePage } from './pages/CapturePage';
-import { NewReportPage } from './pages/NewReportPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { ReportDetailPage } from './pages/ReportDetailPage';
-import { MapPage } from './pages/MapPage';
 import { ShieldAlert, WifiOff } from 'lucide-react';
+
+const AdminDashboard = lazy(() =>
+  import('./pages/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const TechnicianDashboard = lazy(() =>
+  import('./pages/TechnicianDashboard').then((m) => ({ default: m.TechnicianDashboard }))
+);
+const NewReportPage = lazy(() =>
+  import('./pages/NewReportPage').then((m) => ({ default: m.NewReportPage }))
+);
+const ReportsPage = lazy(() =>
+  import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage }))
+);
+const ReportDetailPage = lazy(() =>
+  import('./pages/ReportDetailPage').then((m) => ({ default: m.ReportDetailPage }))
+);
+const MapPage = lazy(() =>
+  import('./pages/MapPage').then((m) => ({ default: m.MapPage }))
+);
 
 const AppContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -197,7 +210,18 @@ const AppContent: React.FC = () => {
           </span>
         </div>
       )}
-      <main className="main-content">{renderContent()}</main>
+      <main className="main-content">
+        <Suspense
+          fallback={
+            <div className="loading-screen" style={{ minHeight: '40vh' }}>
+              <div className="spinner" />
+              <p>Loading view...</p>
+            </div>
+          }
+        >
+          {renderContent()}
+        </Suspense>
+      </main>
       <Navigation currentTab={currentTab} onTabChange={handleNavigate} />
     </div>
   );

@@ -1,6 +1,6 @@
-import fs from 'fs';
 import path from 'path';
 import { pool } from '../../database/pool.js';
+import { getPrivateStorageProvider } from '../storage/storageProvider.js';
 import {
   AiAnalysis,
   AiAnalyticsSummary,
@@ -14,7 +14,6 @@ import { visionService } from './detection/visionService.js';
 import { duplicateService } from './duplicates/duplicateService.js';
 import { computePerceptualHash } from './duplicates/perceptualHash.js';
 import { authenticityService } from './authenticity/authenticityService.js';
-import { config } from '../../config/index.js';
 import { AiConfig } from './aiConfig.js';
 
 export class AiPipelineService {
@@ -47,14 +46,15 @@ export class AiPipelineService {
 
       const report = reportRes.rows[0];
 
-      // 2. Read Private Evidence Image Bytes
+      // 2. Read Private Evidence Image Bytes (local disk or Supabase private bucket)
       const storageFilename = path.basename(report.storage_path);
-      const filePath = path.resolve(config.storage.dir, storageFilename);
-      if (!fs.existsSync(filePath)) {
+      const storage = getPrivateStorageProvider();
+      let imageBuffer: Buffer;
+      try {
+        imageBuffer = await storage.getObjectBuffer(storageFilename);
+      } catch {
         throw new Error(`Private storage file not found at ${storageFilename}`);
       }
-
-      const imageBuffer = fs.readFileSync(filePath);
 
       // 3. Compute Perceptual Hash (dHash) if not yet computed
       let phash = report.phash;

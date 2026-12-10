@@ -23,12 +23,14 @@ class QualityThresholds(BaseModel):
 
 
 class Settings(BaseModel):
+    environment: str = os.getenv("AI_ENV", os.getenv("NODE_ENV", "development")).lower()
     host: str = os.getenv("AI_SERVICE_HOST", "127.0.0.1")
-    port: int = int(os.getenv("AI_SERVICE_PORT", "8001"))
+    port: int = int(os.getenv("PORT", os.getenv("AI_SERVICE_PORT", "8001")))
     shared_secret: str = os.getenv("AI_SERVICE_SHARED_SECRET", "")
     models_dir: Path = Path(os.getenv("AI_MODELS_DIR", str(MODELS_DIR)))
     object_score_threshold: float = float(os.getenv("AI_OBJECT_SCORE_THRESHOLD", "0.35"))
     scene_confidence_threshold: float = float(os.getenv("AI_SCENE_SCORE_THRESHOLD", "0.18"))
+    max_concurrent_inference: int = max(1, int(os.getenv("MAX_CONCURRENT_INFERENCE", "2")))
     quality: QualityThresholds = QualityThresholds()
 
 

@@ -4,6 +4,7 @@ import { verifyAuthToken } from '../utils/security.js';
 import { getCurrentUser } from '../services/authService.js';
 import { User, UserRole } from '@streetlight-care/shared';
 import { config } from '../config/index.js';
+import { clearAuthCookieOptions } from '../controllers/authController.js';
 
 declare global {
   namespace Express {
@@ -38,8 +39,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const user = await getCurrentUser(payload.userId, payload.sessionId);
 
     if (!user) {
-      // Clear invalid cookie
-      res.clearCookie('authToken', { path: '/' });
+      // Clear invalid cookie with identical domain/sameSite/secure attributes
+      res.clearCookie('authToken', clearAuthCookieOptions());
       return res.status(401).json({
         success: false,
         error: {
@@ -53,7 +54,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     req.sessionId = payload.sessionId;
     next();
   } catch (err) {
-    res.clearCookie('authToken', { path: '/' });
+    res.clearCookie('authToken', clearAuthCookieOptions());
     if (err instanceof jwt.TokenExpiredError) {
       return res.status(401).json({
         success: false,
@@ -112,11 +113,16 @@ export function validateOriginCsrf(req: Request, res: Response, next: NextFuncti
     return next();
   }
 
-  // Validate origin against allowed origins
+  // Validate exact origin hostname against configured allowlist (never substring-match localhost or allow localhost in prod)
   try {
-    const allowed = new URL(config.corsOrigin).origin;
-    const requestOrigin = new URL(origin).origin;
-    if (allowed !== requestOrigin && !requestOrigin.includes('localhost') && !requestOrigin.includes('127.0.0.1')) {
+    const parsedOrigin = new URL(origin);
+    const requestOrigin = parsedOrigin.origin;
+    const isExplicitlyAllowed = config.corsOrigins.includes(requestOrigin);
+    const isLocalDevOrigin =
+      config.env !== 'production' &&
+      (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1');
+
+    if (!isExplicitlyAllowed && !isLocalDevOrigin) {
       return res.status(403).json({
         success: false,
         error: {

@@ -28,14 +28,14 @@ if ($LASTEXITCODE -ne 0) {
 New-Item -ItemType Directory -Path $testStorageDir -Force | Out-Null
 
 $origEnv = @{
-    DB_HOST = $env:DB_HOST
-    DB_PORT = $env:DB_PORT
-    DB_NAME = $env:DB_NAME
-    DB_USER = $env:DB_USER
-    DB_PASSWORD = $env:DB_PASSWORD
+    DB_HOST      = $env:DB_HOST
+    DB_PORT      = $env:DB_PORT
+    DB_NAME      = $env:DB_NAME
+    DB_USER      = $env:DB_USER
+    DB_PASSWORD  = $env:DB_PASSWORD
     DATABASE_URL = $env:DATABASE_URL
-    STORAGE_DIR = $env:STORAGE_DIR
-    NODE_ENV = $env:NODE_ENV
+    STORAGE_DIR  = $env:STORAGE_DIR
+    NODE_ENV     = $env:NODE_ENV
 }
 
 $env:DB_HOST = "127.0.0.1"
@@ -67,7 +67,8 @@ $suites = @(
     "test/residentPortal.test.ts",
     "test/maintenanceSecurity.test.ts",
     "test/technicianPortal.test.ts",
-    "test/realAiIntegration.test.ts"
+    "test/realAiIntegration.test.ts",
+    "test/phase7Production.test.ts"
 )
 
 Set-Location (Join-Path $ProjectRoot "apps\api")

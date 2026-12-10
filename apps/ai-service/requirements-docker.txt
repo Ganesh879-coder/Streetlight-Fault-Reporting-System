@@ -1,0 +1,11 @@
+# Pinned Linux CPU production runtime dependencies (headless OpenCV, no X11/OpenGL/PyTorch)
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+python-multipart==0.0.34
+python-dotenv==1.2.2
+opencv-python-headless==4.11.0.86
+numpy==2.4.6
+pillow==12.2.0
+onnxruntime==1.32.0
+flatbuffers==25.12.19

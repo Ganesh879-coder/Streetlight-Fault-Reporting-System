@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from 'express';
-import fs from 'fs';
 import { CreateEvidenceSchema } from '@streetlight-care/shared';
 import {
   createEvidence,
@@ -104,7 +103,7 @@ export async function streamEvidenceImage(req: Request, res: Response, next: Nex
       });
     }
 
-    const { filePath, mimeType, fileSizeBytes } = await getEvidenceImageFile(
+    const { readResult, mimeType, fileSizeBytes } = await getEvidenceImageFile(
       req.params.id,
       req.user
     );
@@ -114,8 +113,14 @@ export async function streamEvidenceImage(req: Request, res: Response, next: Nex
     res.setHeader('Cache-Control', 'private, max-age=3600, no-transform');
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
-    const stream = fs.createReadStream(filePath);
-    stream.pipe(res);
+    if (readResult.buffer) {
+      return res.send(readResult.buffer);
+    }
+    if (readResult.stream) {
+      readResult.stream.pipe(res);
+      return;
+    }
+    throw new EvidenceError('Evidence stream unavailable', 500, 'STORAGE_READ_ERROR');
   } catch (error) {
     if (error instanceof EvidenceError) {
       return res.status(error.statusCode).json({

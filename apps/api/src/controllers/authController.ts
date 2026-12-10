@@ -14,13 +14,26 @@ import {
 import { clearRateLimit } from '../middleware/rateLimiter.js';
 import { config } from '../config/index.js';
 
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: config.env === 'production',
-  sameSite: 'lax' as const,
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  path: '/',
-};
+export function getAuthCookieOptions() {
+  return {
+    httpOnly: config.cookie.httpOnly,
+    secure: config.cookie.secure,
+    sameSite: config.cookie.sameSite,
+    maxAge: config.cookie.maxAgeMs,
+    path: config.cookie.path,
+    ...(config.cookie.domain ? { domain: config.cookie.domain } : {}),
+  };
+}
+
+export function clearAuthCookieOptions() {
+  return {
+    httpOnly: config.cookie.httpOnly,
+    secure: config.cookie.secure,
+    sameSite: config.cookie.sameSite,
+    path: config.cookie.path,
+    ...(config.cookie.domain ? { domain: config.cookie.domain } : {}),
+  };
+}
 
 export async function register(req: Request, res: Response, next: NextFunction) {
   try {
@@ -33,7 +46,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
     const result = await registerResident(input, meta);
 
     // Set secure HTTP-only cookie
-    res.cookie('authToken', result.token, COOKIE_OPTIONS);
+    res.cookie('authToken', result.token, getAuthCookieOptions());
 
     return res.status(201).json({
       success: true,
@@ -70,7 +83,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     clearRateLimit(req.ip || 'unknown', input.email);
 
     // Set secure HTTP-only cookie
-    res.cookie('authToken', result.token, COOKIE_OPTIONS);
+    res.cookie('authToken', result.token, getAuthCookieOptions());
 
     return res.status(200).json({
       success: true,
@@ -103,7 +116,7 @@ export async function logout(req: Request, res: Response) {
     await logoutUser(token);
   }
 
-  res.clearCookie('authToken', { path: '/' });
+  res.clearCookie('authToken', clearAuthCookieOptions());
 
   return res.status(200).json({
     success: true,

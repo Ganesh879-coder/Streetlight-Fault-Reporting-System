@@ -1,13 +1,27 @@
 import { createApp } from './app.js';
-import { config } from './config/index.js';
+import { config, validateProductionConfig } from './config/index.js';
 import { checkDbConnection } from './database/pool.js';
-import fs from 'fs';
+import { getPrivateStorageProvider } from './services/storage/storageProvider.js';
 
 async function bootstrap() {
-  // Ensure private storage directory exists
-  if (!fs.existsSync(config.storage.dir)) {
-    fs.mkdirSync(config.storage.dir, { recursive: true });
-    console.log(`[Storage] Initialized private storage directory at: ${config.storage.dir}`);
+  const validation = validateProductionConfig();
+  for (const warn of validation.warnings) {
+    console.warn(`[Config Warning] ${warn}`);
+  }
+  if (!validation.valid) {
+    for (const err of validation.errors) {
+      console.error(`[Config Error] ${err}`);
+    }
+    throw new Error('Production configuration validation failed. Refusing insecure startup.');
+  }
+
+  // Initialize configured private storage provider
+  const storage = getPrivateStorageProvider();
+  try {
+    await storage.ensureReady();
+    console.log(`[Storage] Initialized private storage provider: ${storage.providerName}`);
+  } catch (err) {
+    console.warn('[Storage Warning] Storage initialization degraded:', err instanceof Error ? err.message : err);
   }
 
   // Check database readiness
@@ -16,7 +30,7 @@ async function bootstrap() {
     console.log(`[Database] PostgreSQL connected successfully (latency: ${dbStatus.latencyMs}ms)`);
   } else {
     console.warn(`[Database] PostgreSQL not connected: ${dbStatus.message}`);
-    console.warn(`[Database] System running in degraded mode. Run 'docker compose up -d postgres' to start PostgreSQL.`);
+    console.warn(`[Database] System running in degraded mode.`);
   }
 
   const app = createApp();
@@ -26,8 +40,9 @@ async function bootstrap() {
     console.log(` Streetlight Care API Server`);
     console.log(` Community: ${config.community.name}`);
     console.log(` Environment: ${config.env}`);
-    console.log(` Server URL: http://localhost:${config.port}`);
-    console.log(` Health Endpoint: http://localhost:${config.port}${config.apiPrefix}/health`);
+    console.log(` Storage Provider: ${storage.providerName}`);
+    console.log(` Server Port: ${config.port}`);
+    console.log(` Health Endpoint: ${config.apiPrefix}/health`);
     console.log(`====================================================`);
   });
 

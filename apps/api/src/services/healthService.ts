@@ -1,5 +1,5 @@
-import fs from 'fs';
 import { checkDbConnection } from '../database/pool.js';
+import { getPrivateStorageProvider } from './storage/storageProvider.js';
 import { config } from '../config/index.js';
 import { HealthCheckResponse } from '@streetlight-care/shared';
 import { getAiConfig } from './ai/aiConfig.js';
@@ -10,16 +10,7 @@ const START_TIME = Date.now();
 export async function getSystemHealth(): Promise<HealthCheckResponse> {
   const dbStatus = await checkDbConnection();
 
-  // Check storage directory access
-  let storageAccessible = false;
-  try {
-    if (!fs.existsSync(config.storage.dir)) {
-      fs.mkdirSync(config.storage.dir, { recursive: true });
-    }
-    storageAccessible = true;
-  } catch {
-    storageAccessible = false;
-  }
+  const storageHealth = await getPrivateStorageProvider().checkHealth();
 
   const aiCfg = getAiConfig();
   const localAi = await probeLocalAiServiceHealth(aiCfg);
@@ -29,7 +20,7 @@ export async function getSystemHealth(): Promise<HealthCheckResponse> {
       ? 'ready'
       : 'degraded';
 
-  const isDegraded = !dbStatus.connected || !storageAccessible;
+  const isDegraded = !dbStatus.connected || !storageHealth.accessible;
 
   return {
     status: isDegraded ? 'degraded' : 'healthy',
@@ -41,11 +32,11 @@ export async function getSystemHealth(): Promise<HealthCheckResponse> {
       database: {
         status: dbStatus.connected ? 'connected' : 'disconnected',
         latencyMs: dbStatus.latencyMs,
-        message: dbStatus.message,
+        message: config.env === 'production' ? (dbStatus.connected ? 'connected' : 'unavailable') : dbStatus.message,
       },
       storage: {
-        status: storageAccessible ? 'accessible' : 'inaccessible',
-        path: config.storage.dir,
+        status: storageHealth.accessible ? 'accessible' : 'inaccessible',
+        path: config.env === 'production' ? storageHealth.provider : storageHealth.location,
       },
       aiEngine: {
         provider: aiCfg.providerMode === 'REAL_LOCAL' ? 'real-local-onnx-cv-v1' : aiCfg.visionProvider,

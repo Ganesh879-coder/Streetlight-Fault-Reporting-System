@@ -3,11 +3,23 @@ import { config } from '../config/index.js';
 
 const { Pool } = pg;
 
+const sslConfig = config.database.ssl
+  ? { rejectUnauthorized: config.database.sslRejectUnauthorized }
+  : false;
+
+const sharedPoolSettings: pg.PoolConfig = {
+  ssl: sslConfig,
+  max: config.database.poolMax,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: config.database.connectionTimeoutMs,
+  statement_timeout: config.database.statementTimeoutMs,
+};
+
 export const pool = new Pool(
   config.database.url
     ? {
         connectionString: config.database.url,
-        ssl: config.database.ssl ? { rejectUnauthorized: false } : false,
+        ...sharedPoolSettings,
       }
     : {
         host: config.database.host,
@@ -15,10 +27,7 @@ export const pool = new Pool(
         database: config.database.name,
         user: config.database.user,
         password: config.database.password,
-        ssl: config.database.ssl ? { rejectUnauthorized: false } : false,
-        max: 20,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 2000,
+        ...sharedPoolSettings,
       }
 );
 
