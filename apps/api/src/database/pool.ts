@@ -4,7 +4,10 @@ import { config } from '../config/index.js';
 const { Pool } = pg;
 
 const sslConfig = config.database.ssl
-  ? { rejectUnauthorized: config.database.sslRejectUnauthorized }
+  ? {
+      rejectUnauthorized: config.database.sslRejectUnauthorized,
+      ...(config.database.sslCa ? { ca: config.database.sslCa } : {}),
+    }
   : false;
 
 const sharedPoolSettings: pg.PoolConfig = {

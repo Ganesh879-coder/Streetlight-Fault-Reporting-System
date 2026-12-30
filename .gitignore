@@ -10,6 +10,8 @@ build/
 
 # Environment files
 .env
+.env.*
+!.env.example
 .env.local
 .env.development.local
 .env.test.local
@@ -27,7 +29,9 @@ storage/private/*
 !storage/private/.gitkeep
 .tools/
 *.dump
+*.bak
 *.sql.bak
+*.sql.gz
 database_schema_backup_phase4.sql
 
 # Python AI Service virtual environment, bytecode, raw datasets & binary weights

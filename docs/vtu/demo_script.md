@@ -13,7 +13,7 @@
 | **PostgreSQL Database** | Port 5432 active | `CONNECTED` | Contains all 6 applied migrations |
 | **API Server** | `npm run dev:api` | Listening on `http://localhost:5000` | Port 5000 ready |
 | **Web Frontend** | `npm run dev:web` | Listening on `http://localhost:5173` | Responsive PWA interface |
-| **Admin Account** | `npm run seed:admin` | `admin@macche.belagavi.gov` | Seeded in DB |
+| **Admin Account** | `npm run seed:admin` | `admin@streetlightcare.in` | Seeded in DB |
 | **Sample Test Photos** | Controlled images of streetlight fixtures | Staged in local test folder | Avoid personal photos |
 | **Internet Status** | Offline or Local LAN | Fully Operational Locally | Mock AI providers allow 100% offline demo |
 
@@ -34,7 +34,7 @@
 ### Part 2: Citizen Journey — Mobile Responsive Capture & Submission (3 Minutes)
 - **Presenter Action**: Press `F12` in Chrome/Edge, toggle Device Toolbar to **Mobile Viewport (iPhone 14 / Pixel 7: 390 × 844)**.
 - **Demonstration Steps**:
-  1. Click **Register** or **Login** (`resident@vtu.ac.in` / `ResidentPassword2026!`).
+  1. Click **Register** or **Login** (`resident@streetlightcare.in`, using the configured account password).
   2. Point out the bottom navigation bar and click the prominent **Camera Action Button** (`/capture`).
   3. Explain the Camera Interface:
      - Prefer rear camera (`facingMode: 'environment'`).
@@ -68,7 +68,7 @@
 ---
 
 ### Part 4: Administrator Management Console & Geospatial Map (3 Minutes)
-- **Presenter Action**: Toggle back to Desktop Viewport (1440 × 900) or open an incognito window. Log in as `admin@macche.belagavi.gov`.
+- **Presenter Action**: Toggle back to Desktop Viewport (1440 × 900) or open an incognito window. Log in as `admin@streetlightcare.in` (using the configured administrator password). In the Technician workflow, log in as `technician@streetlightcare.in` (using the configured technician password).
 - **Demonstration Steps**:
   1. **Operational Overview**: Show live triage metrics: Total Reports, Active Repairs, Resolved, Critical Hazards, and Ward SLA indicators.
   2. **Interactive Ward Map**:

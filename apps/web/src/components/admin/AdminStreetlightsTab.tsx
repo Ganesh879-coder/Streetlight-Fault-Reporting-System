@@ -375,7 +375,7 @@ export const AdminStreetlightsTab: React.FC = () => {
                         {pole.locality} {pole.wardNumber ? `• ${pole.wardNumber}` : ''}
                       </span>
                       <span className="text-[11px] text-slate-500 truncate max-w-[200px] block">
-                        {pole.addressText || pole.landmark || 'Belagavi Municipal Corridor'}
+                        {pole.addressText || pole.landmark || 'Belagavi Study Corridor'}
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-600">

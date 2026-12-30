@@ -20,7 +20,7 @@ services:
       - key: DB_SSL
         value: "true"
       - key: DB_SSL_REJECT_UNAUTHORIZED
-        value: "false"
+        value: "true"
       - key: DB_POOL_MAX
         value: "15"
       - key: DB_CONNECTION_TIMEOUT_MS

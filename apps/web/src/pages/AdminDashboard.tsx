@@ -199,7 +199,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = () => {
   };
 
   return (
-    <AdminLayout currentSection={currentSection} onSelectSection={setCurrentSection}>
+    <AdminLayout
+      currentSection={currentSection}
+      onSelectSection={setCurrentSection}
+      searchQuery={searchTerm}
+      onSearchQueryChange={(q) => {
+        setSearchTerm(q);
+        setCurrentPage(1);
+      }}
+    >
       {/* 1. Overview */}
       {currentSection === 'overview' && (
         <AdminOverviewTab
@@ -270,7 +278,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-slate-800">Citywide Streetlight Status Map</h2>
-              <p className="text-xs text-slate-500">Live Belagavi municipal assets with linked citizen fault markers</p>
+              <p className="text-xs text-slate-500">Pilot streetlight survey assets with linked resident fault markers (synthetic baseline)</p>
             </div>
             <button
               onClick={() => {
@@ -315,14 +323,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = () => {
       {/* 10. Settings Placeholder */}
       {currentSection === 'settings' && (
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs max-w-xl space-y-4">
-          <h2 className="text-base font-bold text-slate-800">Municipal Service Boundary Configuration</h2>
+          <h2 className="text-base font-bold text-slate-800">Study-Area Boundary &amp; AI Configuration</h2>
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
-            <strong>Geographic Boundary Policy:</strong> Belagavi Municipal Corporation (CCB) service boundary is currently configured via approximate municipal bounding box coordinates with manual review fallback.
+            <strong>Geographic Boundary Policy:</strong> The Belagavi study area is configured via an approximate geographic bounding box for academic demonstration and monitoring only (not an official municipal GIS boundary), with manual verification fallback.
           </div>
           <div className="space-y-2 text-xs text-slate-600">
-            <p><strong>Primary Locality:</strong> Macche (Ward 52) — Study Area</p>
-            <p><strong>Covered City Localities:</strong> Tilakwadi, Shahapur, Camp, Vadgaon, Khasbag, Belagavi Central</p>
-            <p><strong>AI Authenticity Provider:</strong> Standard Mock Telemetry Provider</p>
+            <p><strong>Primary Study Locality:</strong> Macche (Belagavi)</p>
+            <p><strong>Covered Study Localities:</strong> Macche, Tilakwadi, Shahapur, Camp, Vadgaon, Khasbag, Belagavi Central</p>
+            <p><strong>AI Pipeline Architecture:</strong> Local ONNX Evidence Analysis (MobileNetV3-Small &amp; SSDLite320) + Multi-Factor Risk Heuristic (human admin review required; test mode uses mock baseline)</p>
           </div>
         </div>
       )}

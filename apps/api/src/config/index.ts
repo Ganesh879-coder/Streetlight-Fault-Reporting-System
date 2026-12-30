@@ -80,7 +80,11 @@ export const config = {
     user: process.env.DB_USER || 'postgres',
     password: process.env.DB_PASSWORD || 'postgres',
     ssl: process.env.DB_SSL === 'true',
-    sslRejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+    sslRejectUnauthorized:
+      process.env.DB_SSL_REJECT_UNAUTHORIZED !== undefined
+        ? process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true'
+        : process.env.DB_SSL === 'true',
+    sslCa: process.env.DB_SSL_CA ? process.env.DB_SSL_CA.replace(/\\n/g, '\n') : undefined,
     poolMax: parseInt(process.env.DB_POOL_MAX || '15', 10),
     connectionTimeoutMs: parseInt(process.env.DB_CONNECTION_TIMEOUT_MS || '5000', 10),
     statementTimeoutMs: parseInt(process.env.DB_STATEMENT_TIMEOUT_MS || '15000', 10),

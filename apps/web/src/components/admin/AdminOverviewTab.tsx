@@ -27,7 +27,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-sky-600 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-sm text-slate-500 font-medium">Aggregating live municipal metrics...</p>
+          <p className="text-sm text-slate-500 font-medium">Loading database metrics...</p>
         </div>
       </div>
     );
@@ -37,7 +37,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
     {
       title: 'Total Residents',
       value: stats.totalResidents,
-      sub: 'Verified Citizen Profiles',
+      sub: 'Registered Resident Accounts',
       icon: Users,
       color: 'text-indigo-600',
       bg: 'bg-indigo-50 border-indigo-100',
@@ -129,11 +129,11 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
       <div className="bg-linear-to-r from-slate-900 via-sky-950 to-slate-900 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-xs font-semibold uppercase tracking-wider text-sky-400 bg-sky-900/60 px-3 py-1 rounded-full border border-sky-700">
-            Municipal Command & Operations
+            Administrative Operations Console
           </span>
-          <h1 className="text-2xl font-bold mt-2">Belagavi City Streetlight Governance</h1>
+          <h1 className="text-2xl font-bold mt-2">Belagavi Streetlight Governance Portal</h1>
           <p className="text-slate-300 text-xs md:text-sm mt-1 max-w-2xl">
-            Live telemetry, AI authenticity triage, maintenance work orders, and physical streetlight assets across Macche and all municipal wards.
+            Database-backed fault monitoring, local ONNX AI triage, maintenance work orders, and pilot survey inventory across the Macche &amp; Belagavi study area.
           </p>
         </div>
         <div className="flex gap-2">
@@ -268,7 +268,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-bold text-slate-800">Locality-Wise Complaint Density</h2>
-              <p className="text-xs text-slate-500">Distribution across Belagavi municipal zones</p>
+              <p className="text-xs text-slate-500">Distribution across reported Belagavi study localities</p>
             </div>
             <MapPin size={16} className="text-slate-400" />
           </div>
@@ -332,7 +332,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           <div className="p-3 bg-amber-50/70 border border-amber-200/80 rounded-xl flex items-start gap-3">
             <TrendingUp size={16} className="text-amber-700 mt-0.5 shrink-0" />
             <p className="text-xs text-amber-900 leading-relaxed">
-              <strong>Notice:</strong> In accordance with municipal guidelines, electrical hazard work orders (exposed wiring & pole damage) take priority over routine outage ballasts.
+              <strong>Notice:</strong> Electrical hazard reports (exposed wiring and damaged poles) are prioritized ahead of routine outage work orders.
             </p>
           </div>
         </div>

@@ -4157,6 +4157,42 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+@media (min-width: 768px) and (max-width: 980px) {
+  .app-header {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .brand-wrapper {
+    gap: 8px;
+  }
+  .brand-icon-wrap {
+    width: 34px;
+    height: 34px;
+  }
+  .brand-title {
+    font-size: 0.98rem;
+  }
+  .brand-subtitle {
+    display: none;
+  }
+  .desktop-header-nav {
+    gap: 3px;
+    margin: 0 auto;
+  }
+  .header-nav-btn {
+    padding: 5px 8px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .user-pill {
+    padding: 3px 6px;
+    gap: 4px;
+  }
+  .user-pill-name {
+    display: none;
+  }
+}
+
 .header-nav-btn {
   background: transparent;
   border: 1px solid transparent;
