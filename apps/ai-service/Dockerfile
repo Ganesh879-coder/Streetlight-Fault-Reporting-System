@@ -27,16 +27,13 @@ WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY app ./app
 COPY scripts/verify_models.py ./scripts/verify_models.py
+COPY scripts/download_models.py ./scripts/download_models.py
 COPY models ./models
 
-# Verify ONNX artifacts exist and match MODEL_MANIFEST.json SHA-256 checksums at image build time
-# Optional build arg MODEL_ARTIFACT_BASE_URL can supply prebuilt *.onnx files for Git-only deployments.
+# Verify ONNX artifacts exist and match MODEL_MANIFEST.json SHA-256 checksums at image build time.
+# When *.onnx binaries are excluded from Git, supply MODEL_ARTIFACT_BASE_URL as a Docker build arg.
 ARG MODEL_ARTIFACT_BASE_URL=""
-RUN python -c "import os, pathlib, urllib.request; \
-    base = os.environ.get('MODEL_ARTIFACT_BASE_URL', '').rstrip('/'); \
-    mdir = pathlib.Path('models'); \
-    files = ['mobilenet_v3_small_imagenet.onnx', 'ssdlite320_mobilenet_v3_large_coco.onnx']; \
-    [urllib.request.urlretrieve(f'{base}/{f}', mdir / f) for f in files if base and not (mdir / f).exists()]" \
+RUN MODEL_ARTIFACT_BASE_URL="${MODEL_ARTIFACT_BASE_URL}" python scripts/download_models.py \
     && python scripts/verify_models.py
 
 USER appuser

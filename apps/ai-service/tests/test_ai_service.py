@@ -187,3 +187,73 @@ def test_real_onnx_inference_and_honest_limitations():
     assert hbody["predicted_class"] == "UNSUPPORTED_CLASS"
     assert hbody["assessment_outcome"] == "POSSIBLE_VISIBLE_HAZARD"
     assert any("approach" in l.lower() or "touch" in l.lower() for l in hbody["limitations"])
+
+
+def test_download_models_manifest_verification(tmp_path):
+    import hashlib
+    import http.server
+    import importlib.util
+    import json
+    import threading
+    import pytest
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "download_models.py"
+    spec = importlib.util.spec_from_file_location("download_models", script_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    serve_dir = tmp_path / "remote"
+    serve_dir.mkdir()
+    sample_a = b"onnx-test-artifact-a-v1"
+    sample_b = b"onnx-test-artifact-b-v2"
+    (serve_dir / "model_a.onnx").write_bytes(sample_a)
+    (serve_dir / "model_b.onnx").write_bytes(sample_b)
+
+    target_dir = tmp_path / "models"
+    target_dir.mkdir()
+    manifest = {
+        "models": [
+            {
+                "onnx_file": "model_a.onnx",
+                "file_size_bytes": len(sample_a),
+                "sha256": hashlib.sha256(sample_a).hexdigest(),
+            },
+            {
+                "artifact_file": "model_b.onnx",
+                "file_size_bytes": len(sample_b),
+                "sha256": hashlib.sha256(sample_b).hexdigest(),
+            },
+        ]
+    }
+    (target_dir / "MODEL_MANIFEST.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    # Missing URL without local models must fail fast with actionable error
+    with pytest.raises(FileNotFoundError, match="MODEL_ARTIFACT_BASE_URL"):
+        mod.ensure_models(models_dir=target_dir, base_url="")
+
+    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(serve_dir), **kwargs)
+
+        def log_message(self, format, *args):
+            pass
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        mod.ensure_models(models_dir=target_dir, base_url=f"http://127.0.0.1:{port}")
+        assert (target_dir / "model_a.onnx").read_bytes() == sample_a
+        assert (target_dir / "model_b.onnx").read_bytes() == sample_b
+
+        # Tampered checksum on remote server must be rejected and not overwrite target
+        (serve_dir / "model_a.onnx").write_bytes(b"corrupted-binary-stream")
+        (target_dir / "model_a.onnx").unlink()
+        with pytest.raises(ValueError, match="mismatch"):
+            mod.ensure_models(models_dir=target_dir, base_url=f"http://127.0.0.1:{port}")
+        assert not (target_dir / "model_a.onnx").exists()
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
