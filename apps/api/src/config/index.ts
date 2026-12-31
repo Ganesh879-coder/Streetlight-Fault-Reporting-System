@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -45,6 +46,30 @@ function parseSameSite(): 'lax' | 'strict' | 'none' {
   return 'lax';
 }
 
+function resolveDatabaseCa(rawCa?: string): string | undefined {
+  const trimmed = rawCa?.trim();
+  if (!trimmed) return undefined;
+
+  if (trimmed.includes('-----BEGIN CERTIFICATE-----')) {
+    return trimmed.replace(/\\n/g, '\n');
+  }
+
+  const candidatePaths = path.isAbsolute(trimmed)
+    ? [trimmed]
+    : [path.resolve(workspaceRoot, trimmed), path.resolve(process.cwd(), trimmed)];
+
+  const foundPath = candidatePaths.find((p) => fs.existsSync(p));
+  if (!foundPath) {
+    throw new Error(`DB_SSL_CA certificate file not found: ${trimmed}`);
+  }
+
+  const pem = fs.readFileSync(foundPath, 'utf8');
+  if (!pem.includes('-----BEGIN CERTIFICATE-----')) {
+    throw new Error(`DB_SSL_CA file is not a valid PEM certificate: ${trimmed}`);
+  }
+  return pem;
+}
+
 const env = process.env.NODE_ENV || 'development';
 const corsOrigins = parseOrigins();
 const sameSite = parseSameSite();
@@ -84,7 +109,7 @@ export const config = {
       process.env.DB_SSL_REJECT_UNAUTHORIZED !== undefined
         ? process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true'
         : process.env.DB_SSL === 'true',
-    sslCa: process.env.DB_SSL_CA ? process.env.DB_SSL_CA.replace(/\\n/g, '\n') : undefined,
+    sslCa: resolveDatabaseCa(process.env.DB_SSL_CA),
     poolMax: parseInt(process.env.DB_POOL_MAX || '15', 10),
     connectionTimeoutMs: parseInt(process.env.DB_CONNECTION_TIMEOUT_MS || '5000', 10),
     statementTimeoutMs: parseInt(process.env.DB_STATEMENT_TIMEOUT_MS || '15000', 10),

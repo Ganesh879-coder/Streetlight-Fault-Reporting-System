@@ -32,6 +32,8 @@ storage/private/*
 *.bak
 *.sql.bak
 *.sql.gz
+*.crt
+*.pem
 database_schema_backup_phase4.sql
 
 # Python AI Service virtual environment, bytecode, raw datasets & binary weights

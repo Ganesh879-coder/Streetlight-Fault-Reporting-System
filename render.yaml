@@ -21,6 +21,8 @@ services:
         value: "true"
       - key: DB_SSL_REJECT_UNAUTHORIZED
         value: "true"
+      - key: DB_SSL_CA
+        sync: false
       - key: DB_POOL_MAX
         value: "15"
       - key: DB_CONNECTION_TIMEOUT_MS
